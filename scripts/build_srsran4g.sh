@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# T2: build and install srsRAN 4G with ZeroMQ, at the version pinned in config/versions.env.
+# Usage: ./scripts/build_srsran4g.sh   (run scripts/setup.sh first; uses sudo to install)
+# Source goes to ~/srsRAN_4G (override with SRSRAN_4G_SRC=/path).
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+. "$REPO_DIR/config/versions.env"
+SRC="${SRSRAN_4G_SRC:-$HOME/srsRAN_4G}"
+
+if [ ! -d "$SRC" ]; then
+  git clone --depth 1 --branch "$SRSRAN_4G_TAG" https://github.com/srsran/srsRAN_4G.git "$SRC"
+fi
+commit="$(git -C "$SRC" rev-parse HEAD)"
+if [ "$commit" != "$SRSRAN_4G_COMMIT" ]; then
+  echo "Warning: $SRC is at $commit, expected $SRSRAN_4G_COMMIT" >&2
+fi
+
+# shellcheck disable=SC2086  # flags are meant to split
+cmake -S "$SRC" -B "$SRC/build" $SRSRAN_4G_CMAKE_FLAGS
+cmake --build "$SRC/build" -j"$(nproc)"
+sudo cmake --install "$SRC/build"
+sudo ldconfig
+
+# Default configs go to ~/.config/srsran (existing files are kept).
+srsran_install_configs.sh user
+
+# The ZMQ plugin must be listed as active, otherwise the virtual radio will not work.
+srsenb --version | grep "Active RF plugins:.*zmq"
+echo "srsRAN 4G $SRSRAN_4G_TAG installed."

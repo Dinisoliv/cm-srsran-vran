@@ -1,0 +1,15 @@
+# Lima VM for macOS hosts: Ubuntu 24.04, native arch, Apple Virtualization.framework.
+# Create:  limactl start --name=srsran vm/srsran.yaml
+# Shell:   limactl shell srsran
+base: template:ubuntu-24.04
+vmType: vz
+cpus: 6
+memory: 12GiB
+disk: 80GiB
+# Opens the VM screen (GNOME desktop) in a Mac window. Use "none" for headless.
+video:
+  display: "default"
+mounts:
+  # The repo is mounted at the same path inside the VM, writable.
+  - location: "{{.Dir}}/.."
+    writable: true
