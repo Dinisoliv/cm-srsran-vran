@@ -7,6 +7,11 @@
 # the result (/root/.srsran_fftwisdom) on a clean stop. Set ATTACH_TIMEOUT high for that run.
 set -euo pipefail
 
+if [ "$(uname -s)" != Linux ]; then
+  echo "srsRAN runs on Linux. On a Mac, run this inside the VM: limactl shell srsran $0" >&2
+  exit 1
+fi
+
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="$REPO_DIR/config/4g"
 RUN_DIR="${RUN_DIR:-/tmp/srsran-4g}"

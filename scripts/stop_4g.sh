@@ -4,6 +4,11 @@
 # loaded plus what they planned, so stopping them in sequence keeps the file complete.
 set -uo pipefail
 
+if [ "$(uname -s)" != Linux ]; then
+  echo "srsRAN runs on Linux. On a Mac, run this inside the VM: limactl shell srsran $0" >&2
+  exit 1
+fi
+
 for p in srsue srsenb srsepc; do
   pgrep -x "$p" >/dev/null || continue
   sudo pkill -INT -x "$p"
