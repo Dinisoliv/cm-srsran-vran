@@ -42,6 +42,18 @@ Logs go to `/tmp/srsran-4g/*.out` (console) and `/tmp/{epc,enb,ue}.log`; capture
 
 **First run is slow.** srsRAN times FFT algorithms on a new machine and saves the result in `/root/.srsran_fftwisdom` only on a clean stop. On the arm64 VM this took about 20 minutes per program; after that, start to attach takes about 8 seconds. Run the first time with `ATTACH_TIMEOUT=3600 ./scripts/start_4g.sh`, then stop with `stop_4g.sh` (not `kill -9`), and repeat once if the eNB still stalls at startup.
 
+## Measuring (ping and iperf3)
+
+With the network up (direct, not `VIA_GNURADIO`):
+
+```bash
+./scripts/measure.sh 4g      # ~3 min: 100 pings, then 3 × 20 s TCP downlink and uplink
+```
+
+Results go to `results/4g/<timestamp>/`: raw `ping.txt` and `iperf_tcp_{dl,ul}_<n>.json`, `meta.txt` (machine, CPU, versions), and `summary.csv`. Downlink is core → UE (`iperf3 -R`). Settings: `DURATION`, `REPS`, `PING_COUNT`; for 5G also `SERVER_IP`.
+
+Numbers depend on the machine (the ZMQ radio is CPU-bound), so compare runs from the same machine only; `meta.txt` says which.
+
 ## Watching the radio signal (GNU Radio)
 
 [gnuradio/zmq_broker.grc](gnuradio/zmq_broker.grc) sits in the middle of the ZMQ link, passes the I/Q samples through, and shows the downlink spectrum and waterfall and the uplink spectrum.
