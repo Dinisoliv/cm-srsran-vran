@@ -6,3 +6,5 @@ mongodb-data/
 __pycache__/
 # srsUE NAS security context, rewritten on every run
 .ctxt
+# Small, curated captures used in docs are kept
+!captures/**/*.pcap

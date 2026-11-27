@@ -40,6 +40,8 @@ Configs are in [config/4g/](config/4g/): the srsRAN defaults with the ZMQ radio 
 
 Logs go to `/tmp/srsran-4g/*.out` (console) and `/tmp/{epc,enb,ue}.log`; captures to `/tmp/enb_mac.pcap` and `/tmp/enb_s1ap.pcap`.
 
+[docs/4g_attach.md](docs/4g_attach.md) walks through a captured attach message by message (radio side and core side), with the captures in `captures/4g/` and how to open them in Wireshark.
+
 **First run is slow.** srsRAN times FFT algorithms on a new machine and saves the result in `/root/.srsran_fftwisdom` only on a clean stop. On the arm64 VM this took about 20 minutes per program; after that, start to attach takes about 8 seconds. Run the first time with `ATTACH_TIMEOUT=3600 ./scripts/start_4g.sh`, then stop with `stop_4g.sh` (not `kill -9`), and repeat once if the eNB still stalls at startup.
 
 ## Measuring (ping and iperf3)
