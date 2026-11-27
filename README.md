@@ -42,6 +42,23 @@ Logs go to `/tmp/srsran-4g/*.out` (console) and `/tmp/{epc,enb,ue}.log`; capture
 
 **First run is slow.** srsRAN times FFT algorithms on a new machine and saves the result in `/root/.srsran_fftwisdom` only on a clean stop. On the arm64 VM this took about 20 minutes per program; after that, start to attach takes about 8 seconds. Run the first time with `ATTACH_TIMEOUT=3600 ./scripts/start_4g.sh`, then stop with `stop_4g.sh` (not `kill -9`), and repeat once if the eNB still stalls at startup.
 
+## Watching the radio signal (GNU Radio)
+
+[gnuradio/zmq_broker.grc](gnuradio/zmq_broker.grc) sits in the middle of the ZMQ link, passes the I/Q samples through, and shows the downlink spectrum and waterfall and the uplink spectrum.
+
+```
+srsenb ──tcp:2000──► GNU Radio ──tcp:2100──► srsue     (downlink)
+srsenb ◄──tcp:2101── GNU Radio ◄──tcp:2001── srsue     (uplink)
+```
+
+1. In the desktop, run `gnuradio-companion gnuradio/zmq_broker.grc` and press ▶ (or run the compiled flowgraph: `grcc -o /tmp gnuradio/zmq_broker.grc && python3 /tmp/zmq_broker.py`).
+2. In a terminal: `VIA_GNURADIO=1 ./scripts/start_4g.sh`.
+3. Stop with `./scripts/stop_4g.sh`, then close the GNU Radio window.
+
+The LTE carrier shows at 2675.5–2684.5 MHz (10 MHz channel, 9 MHz occupied). The ZMQ link always runs at 23.04 Msps, so srsRAN resamples from 11.52 Msps and a mirrored copy appears beyond ±6.4 MHz.
+
+**For viewing only.** With GNU Radio in the middle the link runs slower than real time (ping 32 ms in one run, 400–1200 ms in others, against ~26 ms direct). Take measurements without `VIA_GNURADIO`.
+
 ## Versions
 
 Everyone builds the versions pinned in [config/versions.env](config/versions.env). Change them only as a team.

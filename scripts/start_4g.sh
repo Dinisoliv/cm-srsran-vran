@@ -35,11 +35,19 @@ start() {    # name, args...: run in background, line-buffered, detached from th
   local name=$1; shift
   sudo setsid nohup stdbuf -oL -eL "$@" > "$RUN_DIR/$name.out" 2>&1 < /dev/null &
 }
+# VIA_GNURADIO=1: eNB and UE receive from GNU Radio (gnuradio/zmq_broker.grc, start it first)
+# instead of from each other. GNU Radio reads their tx ports 2000/2001 and serves 2101/2100.
+ENB_RF=() UE_RF=()
+if [ "${VIA_GNURADIO:-0}" = 1 ]; then
+  ENB_RF=(--rf.device_args="fail_on_disconnect=true,tx_port=tcp://*:2000,rx_port=tcp://localhost:2101,id=enb,base_srate=23.04e6")
+  UE_RF=(--rf.device_args="tx_port=tcp://*:2001,rx_port=tcp://localhost:2100,id=ue,base_srate=23.04e6")
+fi
+
 start epc srsepc epc.conf --hss.db_file="$RUN_DIR/user_db.csv"
 sleep 2
-start enb srsenb enb.conf
+start enb srsenb enb.conf "${ENB_RF[@]}"
 sleep 4
-start ue srsue ue.conf
+start ue srsue ue.conf "${UE_RF[@]}"
 
 echo "Waiting up to ${ATTACH_TIMEOUT}s for the UE to attach (logs: $RUN_DIR)..."
 for _ in $(seq "$ATTACH_TIMEOUT"); do
