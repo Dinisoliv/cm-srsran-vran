@@ -1,0 +1,185 @@
+options:
+  parameters:
+    author: cm-srsran-vran
+    category: '[GRC Hier Blocks]'
+    description: 'Sits in the ZMQ link between srsENB and srsUE, passes the I/Q samples
+      through and shows them. Start before ./scripts/start_4g.sh with VIA_GNURADIO=1.'
+    generate_options: qt_gui
+    id: zmq_broker
+    output_language: python
+    qt_qss_theme: ''
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: prompt
+    title: srsRAN 4G over ZMQ - live LTE signal
+    window_size: (1200,900)
+  states:
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: samp_rate
+  id: variable
+  parameters:
+    comment: 'The ZMQ link always carries base_srate (23.04 Msps); srsRAN resamples
+      from the LTE rate (11.52 Msps for 50 PRB), which adds the mirrored copy at the edges.'
+    value: 23.04e6
+  states:
+    coordinate: [200, 12]
+    rotation: 0
+    state: enabled
+
+# Downlink: eNB tx (bound on 2000) -> GNU Radio -> UE rx (connects to 2100)
+- name: dl_from_enb
+  id: zeromq_req_source
+  parameters:
+    address: tcp://localhost:2000
+    bind: 'False'
+    hwm: '-1'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [16, 140]
+    rotation: 0
+    state: enabled
+- name: dl_to_ue
+  id: zeromq_rep_sink
+  parameters:
+    address: tcp://*:2100
+    bind: 'True'
+    hwm: '-1'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [400, 120]
+    rotation: 0
+    state: enabled
+- name: dl_spectrum
+  id: qtgui_freq_sink_x
+  parameters:
+    autoscale: 'False'
+    average: '0.2'
+    bw: samp_rate
+    fc: 2680e6
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: (0,0,1,1)
+    label: Relative Gain
+    legend: 'False'
+    name: '"Downlink spectrum (eNB -> UE, 2680 MHz)"'
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.10'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '40'
+    ymin: '-80'
+  states:
+    coordinate: [400, 200]
+    rotation: 0
+    state: enabled
+- name: dl_waterfall
+  id: qtgui_waterfall_sink_x
+  parameters:
+    bw: samp_rate
+    fc: 2680e6
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'False'
+    gui_hint: (1,0,1,1)
+    int_max: '40'
+    int_min: '-80'
+    name: '"Downlink waterfall (time goes down)"'
+    nconnections: '1'
+    showports: 'False'
+    type: complex
+    update_time: '0.10'
+    wintype: window.WIN_BLACKMAN_hARRIS
+  states:
+    coordinate: [400, 300]
+    rotation: 0
+    state: enabled
+
+# Uplink: UE tx (bound on 2001) -> GNU Radio -> eNB rx (connects to 2101)
+- name: ul_from_ue
+  id: zeromq_req_source
+  parameters:
+    address: tcp://localhost:2001
+    bind: 'False'
+    hwm: '-1'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [16, 460]
+    rotation: 0
+    state: enabled
+- name: ul_to_enb
+  id: zeromq_rep_sink
+  parameters:
+    address: tcp://*:2101
+    bind: 'True'
+    hwm: '-1'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [400, 440]
+    rotation: 0
+    state: enabled
+- name: ul_spectrum
+  id: qtgui_freq_sink_x
+  parameters:
+    autoscale: 'False'
+    average: '0.2'
+    bw: samp_rate
+    fc: 2560e6
+    fftsize: '1024'
+    freqhalf: 'True'
+    grid: 'True'
+    gui_hint: (2,0,1,1)
+    label: Relative Gain
+    legend: 'False'
+    name: '"Uplink spectrum (UE -> eNB, 2560 MHz)"'
+    nconnections: '1'
+    norm_window: 'False'
+    showports: 'False'
+    tr_chan: '0'
+    tr_level: '0.0'
+    tr_mode: qtgui.TRIG_MODE_FREE
+    tr_tag: '""'
+    type: complex
+    units: dB
+    update_time: '0.10'
+    wintype: window.WIN_BLACKMAN_hARRIS
+    ymax: '40'
+    ymin: '-80'
+  states:
+    coordinate: [400, 520]
+    rotation: 0
+    state: enabled
+
+connections:
+- [dl_from_enb, '0', dl_to_ue, '0']
+- [dl_from_enb, '0', dl_spectrum, '0']
+- [dl_from_enb, '0', dl_waterfall, '0']
+- [ul_from_ue, '0', ul_to_enb, '0']
+- [ul_from_ue, '0', ul_spectrum, '0']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.9.2

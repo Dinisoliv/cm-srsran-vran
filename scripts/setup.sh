@@ -14,7 +14,7 @@ case "${ID} ${ID_LIKE:-}" in
       libfftw3-dev libmbedtls-dev libboost-program-options-dev libconfig++-dev \
       libsctp-dev libzmq3-dev libyaml-cpp-dev libgtest-dev \
       iproute2 iputils-ping net-tools iperf3 tcpdump tshark \
-      python3 python3-pandas python3-matplotlib
+      python3 python3-pandas python3-matplotlib gnuradio
     ;;
   *fedora*|*rhel*)
     # Untested.
@@ -23,14 +23,14 @@ case "${ID} ${ID_LIKE:-}" in
       fftw-devel mbedtls-devel boost-devel libconfig-devel \
       lksctp-tools-devel zeromq-devel yaml-cpp-devel gtest-devel \
       iproute iputils net-tools iperf3 tcpdump wireshark-cli \
-      python3 python3-pandas python3-matplotlib
+      python3 python3-pandas python3-matplotlib gnuradio
     ;;
   *arch*)
     # Untested.
     sudo pacman -Syu --needed --noconfirm \
       base-devel cmake git fftw mbedtls boost libconfig lksctp-tools zeromq yaml-cpp gtest \
       iproute2 iputils net-tools iperf3 tcpdump wireshark-cli \
-      python python-pandas python-matplotlib
+      python python-pandas python-matplotlib gnuradio
     ;;
   *)
     echo "Unsupported distro: ${ID}" >&2

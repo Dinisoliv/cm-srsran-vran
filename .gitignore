@@ -4,3 +4,5 @@ build/
 mongodb-data/
 *.local.env
 __pycache__/
+# srsUE NAS security context, rewritten on every run
+.ctxt
