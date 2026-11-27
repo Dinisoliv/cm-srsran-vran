@@ -1,0 +1,9 @@
+date=2026-11-27T16:56:15+00:00
+label=4g server_ip=172.16.0.1 duration=20 reps=3 ping_count=100
+kernel=Linux 6.8.0-151-generic arch=aarch64 cpus=6
+cpu_vendor=Apple cpu_model=-
+virt=apple
+repo_commit=761791a
+SRSRAN_4G_TAG=release_23_11
+SRSRAN_4G_COMMIT=eea87b1d893ae58e0b08bc381730c502024ae71f
+SRSRAN_4G_CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release -DENABLE_WERROR=OFF"
