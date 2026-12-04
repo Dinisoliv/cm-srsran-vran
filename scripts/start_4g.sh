@@ -17,7 +17,7 @@ CONF="$REPO_DIR/config/4g"
 RUN_DIR="${RUN_DIR:-/tmp/srsran-4g}"
 ATTACH_TIMEOUT="${ATTACH_TIMEOUT:-120}"
 
-if pgrep -x 'srsepc|srsenb|srsue' >/dev/null; then
+if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null; then
   echo "srsRAN is already running; stop it with ./scripts/stop_4g.sh" >&2
   exit 1
 fi
