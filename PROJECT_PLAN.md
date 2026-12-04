@@ -59,12 +59,12 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 |---|---|---|---|---|---|
 | T1 | Set up Linux PCs and install dependencies | Native packages per distro (apt, dnf, pacman), a setup script | None | `scripts/setup.sh` detects the distro and installs what is missing | Done (PR #1, apt tested) |
 | T2 | Build srsRAN 4G and confirm the version | CMake, GCC, srsRAN 4G | T1 | Binaries; version that works for 4G and 5G | Done (PR #1) |
-| T3 | Build srsRAN Project with ZMQ | CMake, GCC, srsRAN Project | T1 | gNB binary with ZMQ | Not started |
-| T4 | Install Open5GS and MongoDB | Open5GS, MongoDB | T1 | Core running on localhost | Not started |
+| T3 | Build srsRAN Project with ZMQ | CMake, GCC, srsRAN Project | T1 | gNB binary with ZMQ | Done (PR #7) |
+| T4 | Install Open5GS and MongoDB | Open5GS, MongoDB | T1 | Core running on localhost | Done (PR #8) |
 | T5 | Configure srsEPC and one 4G subscriber | srsEPC config, user_db.csv | T2 | Config files in `config/4g/` | Done (PR #2) |
 | T6 | Run eNB and UE over ZMQ, get a 4G attach | srsENB, srsUE, ZMQ | T5 | Attach log, IP assigned to the UE | Done (PR #2) |
 | T7 | Baseline ping and iperf3 on 4G | iperf3, ping | T6 | Raw results in `results/4g/` | Done (PR #4) |
-| T8 | Configure Open5GS subscriber, AMF, and UPF | Open5GS YAML, MongoDB | T4 | Config files in `config/5g/` | Not started |
+| T8 | Configure Open5GS subscriber, AMF, and UPF | Open5GS YAML, MongoDB | T4 | Config files in `config/5g/` | Done (PR #8) |
 | T9 | Run gNB and UE over ZMQ, get a 5G registration | srsRAN Project gNB, srsUE, ZMQ | T3, T8 | Registration log, PDU session up | Not started |
 | T10 | Baseline ping and iperf3 on 5G | iperf3, ping | T9 | Raw results in `results/5g/` | Not started |
 | T11 | Capture and label the 4G attach | Wireshark, tcpdump | T6 | Capture file and annotated screenshots | Done (PR #5) |
