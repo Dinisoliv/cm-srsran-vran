@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# T9: start the srsRAN Project gNB and srsUE (5G SA) over ZMQ against Open5GS, and wait for the PDU session.
+# Usage: ./scripts/start_5g.sh   (stop with ./scripts/stop_5g.sh; Open5GS runs as system services)
+# Output: console in $RUN_DIR (default /tmp/srsran-5g); /tmp/gnb.log, /tmp/ue5g.log, /tmp/gnb_{mac,ngap}.pcap
+set -euo pipefail
+
+if [ "$(uname -s)" != Linux ]; then
+  echo "srsRAN runs on Linux. On a Mac, run this inside the VM: limactl shell srsran $0" >&2
+  exit 1
+fi
+
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+CONF="$REPO_DIR/config/5g"
+RUN_DIR="${RUN_DIR:-/tmp/srsran-5g}"
+ATTACH_TIMEOUT="${ATTACH_TIMEOUT:-120}"
+
+# 4G and 5G use the same ZMQ ports (2000/2001) and the same UE namespace.
+if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null; then
+  echo "srsRAN is already running; stop it with ./scripts/stop_4g.sh or ./scripts/stop_5g.sh" >&2
+  exit 1
+fi
+for nf in nrfd amfd smfd upfd ausfd udmd udrd; do
+  systemctl is-active --quiet "open5gs-$nf" || {
+    echo "open5gs-$nf is not running. Run ./scripts/configure_open5gs.sh" >&2; exit 1; }
+done
+
+mkdir -p "$RUN_DIR"
+rm -f "$RUN_DIR"/*.out
+ip netns list | grep -qw ue1 || sudo ip netns add ue1
+
+cd "$CONF"
+start() {    # name, args...: run in background, line-buffered, detached from this shell
+  local name=$1; shift
+  sudo setsid nohup stdbuf -oL -eL "$@" > "$RUN_DIR/$name.out" 2>&1 < /dev/null &
+}
+start gnb gnb -c gnb.yaml
+for _ in $(seq 20); do grep -q "gNB started" "$RUN_DIR/gnb.out" 2>/dev/null && break; sleep 1; done
+grep -q "Connection to AMF on .* completed" "$RUN_DIR/gnb.out" || {
+  echo "gNB did not connect to the AMF. gNB output:" >&2; tail -5 "$RUN_DIR/gnb.out" >&2; exit 1; }
+start ue srsue ue.conf
+
+echo "Waiting up to ${ATTACH_TIMEOUT}s for the UE to register (logs: $RUN_DIR)..."
+for _ in $(seq "$ATTACH_TIMEOUT"); do
+  if line=$(grep -m1 "PDU Session Establishment successful" "$RUN_DIR/ue.out"); then
+    echo "$line"
+    exit 0
+  fi
+  sleep 1
+done
+echo "No PDU session after ${ATTACH_TIMEOUT}s. Last UE output:" >&2
+tail -5 "$RUN_DIR/ue.out" >&2
+exit 1
