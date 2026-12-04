@@ -1,0 +1,9 @@
+date=2026-12-02T17:24:19+00:00
+label=4g server_ip=172.16.0.1 duration=20 reps=3 ping_count=100
+kernel=Linux 6.8.0-151-generic arch=x86_64 cpus=12
+cpu_vendor=GenuineIntel cpu_model=13th Gen Intel(R) Core(TM) i7-1355U
+virt=none
+repo_commit=7430996
+SRSRAN_4G_TAG=release_23_11
+SRSRAN_4G_COMMIT=eea87b1d893ae58e0b08bc381730c502024ae71f
+SRSRAN_4G_CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release -DENABLE_WERROR=OFF"
