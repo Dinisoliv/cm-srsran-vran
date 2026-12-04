@@ -55,31 +55,31 @@ Scope: the course requires 4G with ZMQ, and suggests Open5GS or free5GC as an ex
 
 Predecessors are the tasks that must be done first. The critical path is T1 → T3 → T9 → T10 → T15 → T18 → T19 → T21 → T22 → T23.
 
-| ID | Task | Tech stack | Predecessors | Deliverable |
-|---|---|---|---|---|
-| T1 | Set up Linux PCs and install dependencies | Native packages per distro (apt, dnf, pacman), a setup script | None | `scripts/setup.sh` detects the distro and installs what is missing |
-| T2 | Build srsRAN 4G and confirm the version | CMake, GCC, srsRAN 4G | T1 | Binaries; version that works for 4G and 5G |
-| T3 | Build srsRAN Project with ZMQ | CMake, GCC, srsRAN Project | T1 | gNB binary with ZMQ |
-| T4 | Install Open5GS and MongoDB | Open5GS, MongoDB | T1 | Core running on localhost |
-| T5 | Configure srsEPC and one 4G subscriber | srsEPC config, user_db.csv | T2 | Config files in `config/4g/` |
-| T6 | Run eNB and UE over ZMQ, get a 4G attach | srsENB, srsUE, ZMQ | T5 | Attach log, IP assigned to the UE |
-| T7 | Baseline ping and iperf3 on 4G | iperf3, ping | T6 | Raw results in `results/4g/` |
-| T8 | Configure Open5GS subscriber, AMF, and UPF | Open5GS YAML, MongoDB | T4 | Config files in `config/5g/` |
-| T9 | Run gNB and UE over ZMQ, get a 5G registration | srsRAN Project gNB, srsUE, ZMQ | T3, T8 | Registration log, PDU session up |
-| T10 | Baseline ping and iperf3 on 5G | iperf3, ping | T9 | Raw results in `results/5g/` |
-| T11 | Capture and label the 4G attach | Wireshark, tcpdump | T6 | Capture file and annotated screenshots |
-| T12 | Capture and label the 5G registration | Wireshark, tcpdump | T9 | Capture file and annotated screenshots |
-| T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC |
-| T14 | Write start, stop, and test scripts | Bash | T7, T10 | `scripts/start_4g.sh`, `scripts/start_5g.sh`, `scripts/test.sh` |
-| T15 | Radio parameter experiments (bandwidth, MCS) | Bash, srsRAN configs | T14 | One result file per setting |
-| T16 | Multi-UE experiment | srsUE, GNU Radio, Bash | T14 | Throughput per UE |
-| T17 | Channel noise with GNU Radio (stretch) | GNU Radio | T15, T16 | Results with and without noise |
-| T18 | Analyze results and make tables and graphs | Python, pandas, matplotlib | T15, T16 | `analysis/` scripts and charts |
-| T19 | 4G vs 5G comparison and conclusions | Python, results | T7, T10, T18 | Comparison table (results of this setup, not of 4G vs 5G in general) |
-| T20 | free5GC second core (stretch) | free5GC | T10 | Comparison notes |
-| T21 | Slides, script, and member breakdown | Slides or PDF | T11, T12, T19 | Final slides |
-| T22 | Demo rehearsal and backup recording | Scripts, screen recording | T14, T21 | Tested demo and a recorded backup |
-| T23 | Final pitch | Slides, live demo | T22 | Pitch on 16/17 Dec |
+| ID | Task | Tech stack | Predecessors | Deliverable | Status |
+|---|---|---|---|---|---|
+| T1 | Set up Linux PCs and install dependencies | Native packages per distro (apt, dnf, pacman), a setup script | None | `scripts/setup.sh` detects the distro and installs what is missing | Done (PR #1, apt tested) |
+| T2 | Build srsRAN 4G and confirm the version | CMake, GCC, srsRAN 4G | T1 | Binaries; version that works for 4G and 5G | Done (PR #1) |
+| T3 | Build srsRAN Project with ZMQ | CMake, GCC, srsRAN Project | T1 | gNB binary with ZMQ | Not started |
+| T4 | Install Open5GS and MongoDB | Open5GS, MongoDB | T1 | Core running on localhost | Not started |
+| T5 | Configure srsEPC and one 4G subscriber | srsEPC config, user_db.csv | T2 | Config files in `config/4g/` | Done (PR #2) |
+| T6 | Run eNB and UE over ZMQ, get a 4G attach | srsENB, srsUE, ZMQ | T5 | Attach log, IP assigned to the UE | Done (PR #2) |
+| T7 | Baseline ping and iperf3 on 4G | iperf3, ping | T6 | Raw results in `results/4g/` | Done (PR #4) |
+| T8 | Configure Open5GS subscriber, AMF, and UPF | Open5GS YAML, MongoDB | T4 | Config files in `config/5g/` | Not started |
+| T9 | Run gNB and UE over ZMQ, get a 5G registration | srsRAN Project gNB, srsUE, ZMQ | T3, T8 | Registration log, PDU session up | Not started |
+| T10 | Baseline ping and iperf3 on 5G | iperf3, ping | T9 | Raw results in `results/5g/` | Not started |
+| T11 | Capture and label the 4G attach | Wireshark, tcpdump | T6 | Capture file and annotated screenshots | Done (PR #5) |
+| T12 | Capture and label the 5G registration | Wireshark, tcpdump | T9 | Capture file and annotated screenshots | Not started |
+| T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC | Not started |
+| T14 | Write start, stop, and test scripts | Bash | T7, T10 | `scripts/start_4g.sh`, `scripts/start_5g.sh`, `scripts/test.sh` | Partly: 4G start/stop and `measure.sh`; no 5G or `test.sh` |
+| T15 | Radio parameter experiments (bandwidth, MCS) | Bash, srsRAN configs | T14 | One result file per setting | Not started |
+| T16 | Multi-UE experiment | srsUE, GNU Radio, Bash | T14 | Throughput per UE | Not started |
+| T17 | Channel noise with GNU Radio (stretch) | GNU Radio | T15, T16 | Results with and without noise | Not started |
+| T18 | Analyze results and make tables and graphs | Python, pandas, matplotlib | T15, T16 | `analysis/` scripts and charts | Not started |
+| T19 | 4G vs 5G comparison and conclusions | Python, results | T7, T10, T18 | Comparison table (results of this setup, not of 4G vs 5G in general) | Not started |
+| T20 | free5GC second core (stretch) | free5GC | T10 | Comparison notes | Not started |
+| T21 | Slides, script, and member breakdown | Slides or PDF | T11, T12, T19 | Final slides | Not started |
+| T22 | Demo rehearsal and backup recording | Scripts, screen recording | T14, T21 | Tested demo and a recorded backup | Not started |
+| T23 | Final pitch | Slides, live demo | T22 | Pitch on 16/17 Dec | Not started |
 
 ## Repository layout
 
