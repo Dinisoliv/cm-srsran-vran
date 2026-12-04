@@ -16,6 +16,13 @@ Run the scripts directly on your machine:
 
 The 5G UE is `srsue` from srsRAN 4G (T2); srsRAN Project only provides the gNB.
 
+```bash
+./scripts/install_open5gs.sh  # T4: MongoDB and the Open5GS 5G core as system services (Ubuntu only)
+./scripts/configure_open5gs.sh  # T8: PLMN 001/01, TAC 7, and the UE's SIM in MongoDB (re-runnable)
+```
+
+[config/5g/](config/5g/) holds the Open5GS files we change (AMF and NRF: PLMN and TAC) and the subscriber, which is the same SIM as the 4G UE. Open5GS's own 4G services are stopped, since 4G uses srsEPC. The core listens for the gNB on `127.0.0.5` (NGAP, AMF) and `127.0.0.7` (GTP-U, UPF); UEs get IPs from `10.45.0.0/16`, gateway `10.45.0.1`. Logs: `/var/log/open5gs/*.log`.
+
 ### macOS
 
 srsRAN needs Linux, so a Mac runs an Ubuntu 24.04 VM with [Lima](https://lima-vm.io). The repo is mounted inside the VM at the same path.
