@@ -1,0 +1,56 @@
+# T9: srsRAN Project gNB, one FDD cell in band 3 (20 MHz, 15 kHz SCS), ZMQ instead of a radio.
+# Based on srsRAN Project's configs/gnb_rf_b210_fdd_srsUE.yml (cell settings srsUE supports),
+# with the USRP replaced by ZMQ and the AMF pointed at the local Open5GS (config/5g/amf.yaml).
+# Run from scripts/start_5g.sh.
+
+cu_cp:
+  amf:
+    addr: 127.0.0.5          # Open5GS AMF, NGAP
+    port: 38412
+    bind_addr: 127.0.0.1
+    supported_tracking_areas:
+      - tac: 7
+        plmn_list:
+          - plmn: "00101"
+            tai_slice_support_list:
+              - sst: 1
+  inactivity_timer: 7200     # seconds; the default 120 releases an idle UE mid-demo
+
+ru_sdr:
+  device_driver: zmq
+  # The UE connects its rx to our tx (2000) and serves its tx on 2001, as in 4G.
+  device_args: tx_port=tcp://127.0.0.1:2000,rx_port=tcp://127.0.0.1:2001,base_srate=23.04e6
+  srate: 23.04
+  tx_gain: 75
+  rx_gain: 75
+
+cell_cfg:
+  dl_arfcn: 368500           # 1842.5 MHz
+  band: 3
+  channel_bandwidth_MHz: 20  # 106 PRB
+  common_scs: 15
+  plmn: "00101"
+  tac: 7
+  pdcch:
+    dedicated:
+      ss2_type: common
+      dci_format_0_1_and_1_1: false
+    common:
+      ss0_index: 0
+      coreset0_index: 12
+  prach:
+    prach_config_index: 1
+  pdsch:
+    mcs_table: qam64
+  pusch:
+    mcs_table: qam64
+
+log:
+  filename: /tmp/gnb.log
+  all_level: warning
+
+pcap:
+  mac_enable: true
+  mac_filename: /tmp/gnb_mac.pcap
+  ngap_enable: true
+  ngap_filename: /tmp/gnb_ngap.pcap

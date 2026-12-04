@@ -54,6 +54,22 @@ Logs go to `/tmp/srsran-4g/*.out` (console) and `/tmp/{epc,enb,ue}.log`; capture
 
 **First run is slow.** srsRAN times FFT algorithms on a new machine and saves the result in `/root/.srsran_fftwisdom` only on a clean stop. On the arm64 VM this took about 20 minutes per program; after that, start to attach takes about 8 seconds. Run the first time with `ATTACH_TIMEOUT=3600 ./scripts/start_4g.sh`, then stop with `stop_4g.sh` (not `kill -9`), and repeat once if the eNB still stalls at startup.
 
+## Running 5G (srsRAN Project gNB + srsUE over ZMQ, Open5GS core)
+
+Needs the gNB (`build_srsran_project.sh`) and Open5GS installed and configured (`install_open5gs.sh`, `configure_open5gs.sh`). Open5GS runs as system services; the scripts only start and stop the RAN.
+
+```bash
+./scripts/start_5g.sh                      # prints "PDU Session Establishment successful. IP: 10.45.0.x"
+sudo ip netns exec ue1 ping 10.45.0.1      # UE -> UPF gateway (ogstun), through the radio link
+./scripts/stop_5g.sh
+```
+
+Configs are in [config/5g/](config/5g/): `gnb_zmq.yml` (one FDD cell, band n3, 20 MHz = 106 PRB, 15 kHz SCS, AMF at 127.0.0.5) and `ue_zmq.conf` (srsUE in 5G standalone mode, same SIM as 4G, UE in netns `ue1`). They are based on srsRAN Project's `configs/gnb_rf_b210_fdd_srsUE.yml`, with ZMQ instead of a USRP.
+
+Start to PDU session takes about 45 s on the arm64 VM (most of it is the UE's NR cell search). The UE's IP can change between runs (10.45.0.2, .3, ...); tests use the gateway 10.45.0.1. 4G and 5G share the ZMQ ports, so stop one before starting the other.
+
+Logs: `/tmp/srsran-5g/*.out` (console), `/tmp/gnb.log`, `/tmp/ue5g.log`, `/var/log/open5gs/*.log`. Captures: `/tmp/gnb_mac.pcap`, `/tmp/gnb_ngap.pcap`.
+
 ## Measuring (ping and iperf3)
 
 With the network up (direct, not `VIA_GNURADIO`):
