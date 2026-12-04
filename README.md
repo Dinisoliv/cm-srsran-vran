@@ -11,7 +11,10 @@ Run the scripts directly on your machine:
 ```bash
 ./scripts/setup.sh            # T1: dependencies (apt; dnf/pacman branches are untested)
 ./scripts/build_srsran4g.sh   # T2: srsRAN 4G with ZMQ, version from config/versions.env
+./scripts/build_srsran_project.sh   # T3: srsRAN Project 5G gNB with ZMQ (15-30 min), installs `gnb`
 ```
+
+The 5G UE is `srsue` from srsRAN 4G (T2); srsRAN Project only provides the gNB.
 
 ### macOS
 
