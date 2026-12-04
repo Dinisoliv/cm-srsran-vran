@@ -43,7 +43,20 @@ Each 10 dB less gain raises the SINR by roughly 10 dB until the signal drops bel
 
 `tx_gain = 1` in `config/5g/ue.conf`: 4.5 dB below full scale, the highest SINR, and MCS 28.
 
+## Baseline after the fix
+
+`SERVER_IP=10.45.0.1 ./scripts/measure.sh 5g`, run [`results/5g/20261204-154132`](../results/5g/20261204-154132/summary.csv): 100 pings, 3 × 20 s TCP each way. 4G on the same PC for reference ([`results/4g/20261202-172419`](../results/4g/20261202-172419/summary.csv)).
+
+| | 4G (10 MHz, srsEPC) | 5G before fix (`tx_gain = 50`) | 5G after fix (`tx_gain = 1`) |
+|---|---|---|---|
+| Ping avg (min–max) | 31.8 ms (19.0–43.3) | 30.1 ms (19.8–40.3) | 29.7 ms (19.3–46.7) |
+| TCP downlink | 31.7 Mbps | 48.3 Mbps | 50.7 Mbps |
+| TCP uplink | 19.6 Mbps | 9.2 Mbps | **47.8 Mbps** |
+
+The uplink went up ~5×. These are results of this setup (cell bandwidth, srsUE, ZMQ, one PC), not of 4G vs 5G in general.
+
 ## Still open
 
+- **5G downlink TCP retransmits are high** (~1000 per 20 s run against ~25 on 4G), with no radio errors (`nok` 0, CQI 15, MCS 28). Likely packets dropped in a full queue in the gNB or UPF, not on the radio. Not tested.
 - **TCP gets ~45 Mbps out of a ~75 Mbps MAC rate.** The UE keeps reporting a full buffer, so the gNB grants every slot at MCS 28. The gap may be MAC padding (the MAC rate counts the whole grant) or TCP itself (RTT rose to ~60 ms under load). Not tested further.
 - **4G may have the same effect.** `config/4g/ue.conf` and `enb.conf` also use high gains with ZMQ; 4G uplink uses 16-QAM at most (no 64-QAM in `sib.conf`), so it was not investigated.
