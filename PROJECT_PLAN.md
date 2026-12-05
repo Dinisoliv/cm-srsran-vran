@@ -117,9 +117,28 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 
 ## Ideas for creativity
 
-- **Failure lab:** break one setting on purpose, such as a wrong key or network ID, and show the failing message in Wireshark.
-- **Automatic call flow:** a Python script turns a capture into a labeled timeline of the attach steps.
+Two tiers. Do tier 1 first, after the critical path is safe. Tier 2 is only for spare time.
+
+### Tier 1: do these first
+
+- **Services on the network:** run a web server and a video stream (HTTP or HLS) on the core side (`10.45.0.1` on 5G), and use them from the UE namespace (`ue1`). Measure page-load and video start-up time on 4G and 5G. Video playing through our network is the clearest demo for the audience.
+- **QoS cap:** set the subscriber's session bandwidth limit (AMBR) in Open5GS, for example 10 Mbps, and show iperf3 and the video stopping at that limit.
+- **CU/DU split:** run the gNB as separate CU and DU programs (`srscu` and `srsdu`) connected over F1. Capture F1AP and measure what the split costs. This makes it a virtual RAN, not just srsRAN on one PC.
+- **4G on Open5GS:** connect the eNB to the Open5GS MME instead of srsEPC. Both generations then share one core, which makes the 4G vs. 5G comparison fairer (T19).
+- **Failure lab:** break one setting on purpose, such as a wrong key, wrong OPc, unknown IMSI, or wrong network ID, and show the reject message in Wireshark.
+- **Automatic call flow:** a Python script turns a capture into a labeled timeline of the attach or registration steps.
 - **Traffic profiles:** compare ping with steady UDP traffic at a fixed bitrate, which is closer to video or voice.
-- **Throughput vs. load curve:** plot latency as the number of UEs grows, to find the saturation point.
-- **Live log view:** a terminal layout that shows eNB or gNB logs during the demo.
+- **Live log view:** a terminal layout that shows eNB or gNB logs and the metrics table during the demo.
 - **One-command demo:** a single script starts the core, cell, and UE, then runs the test.
+
+### Tier 2: if there is time
+
+- **Throughput vs. load curve:** plot latency as the number of UEs grows, to find the saturation point. Needs multi-UE (T16).
+- **Live metrics dashboard:** send the gNB metrics as JSON to Grafana, so MCS, SINR, and throughput update on screen during the demo.
+- **Adjustable channel:** put GNU Radio between the UE and the gNB and add noise with a slider; the SINR and MCS drop and the video stalls (T17).
+- **Edge vs. cloud:** add delay with `tc netem` to emulate a distant UPF, and compare ping and page-load time with a nearby one.
+- **CPU cost of the virtual RAN:** measure gNB CPU use against throughput, with and without pinning it to fixed cores.
+- **Idle mode and wake-up:** lower `inactivity_timer`, let the UE go idle, and measure the slower first ping when it reconnects.
+- **Containers:** run the core, gNB, and UE with Docker Compose, started with one command.
+- **Slices or data networks:** two DNNs or slices (SST) with different QoS. srsUE support is limited, so test it first.
+- **Open RAN RIC:** connect a near-RT RIC (FlexRIC) to the gNB over E2 and read its KPM metrics. High risk this late.
