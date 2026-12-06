@@ -81,6 +81,18 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T22 | Demo rehearsal and backup recording | Scripts, screen recording | T14, T21 | Tested demo and a recorded backup | Not started |
 | T23 | Final pitch | Slides, live demo | T22 | Pitch on 16/17 Dec | Not started |
 
+### Fairness of the 4G vs. 5G results (to fix before T19)
+
+The baselines so far (T7, T10) are not a like-for-like comparison yet. Not done now; to sort out in T15 and T19:
+
+- **Bandwidth:** 4G uses a 10 MHz cell (50 PRB), 5G a 20 MHz cell (106 PRB). 5G's higher throughput comes mainly from this. Compare at the same bandwidth (5G at 10 MHz or 4G at 20 MHz), or per MHz.
+- **4G gains:** the 4G UE uses `tx_gain 80` and the eNB `tx_gain 80` / `rx_gain 40` with ZMQ. 4G may be distorted the same way the 5G uplink was (`docs/5g_uplink_gain.md`). Check with a gain sweep.
+- **4G uplink modulation:** 64-QAM is off in `config/4g/sib.conf` (16-QAM maximum), so the 4G uplink is capped.
+- **Core:** 4G uses srsEPC, 5G uses Open5GS. Running 4G on Open5GS would remove this difference.
+- **5G downlink retransmits:** ~1000 per run are `ogstun` queue drops, not radio errors (`docs/5g_uplink_gain.md`). Use a bigger queue for comparison runs or state it next to the results.
+- **Latency:** ~30 ms on both is set by ZMQ and srsUE, not by 4G or 5G. Do not present it as a 4G vs. 5G difference.
+- **Coverage:** only TCP and ping so far; no UDP (jitter, loss) or CPU use, and only one 5G run.
+
 ## Repository layout
 
 ```
