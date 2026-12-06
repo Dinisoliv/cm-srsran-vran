@@ -1,4 +1,4 @@
-# Why the 5G uplink was slow: srsUE tx_gain over ZMQ (T10)
+# 5G link problems: srsUE tx_gain over ZMQ, and ogstun drops (T10)
 
 The first 5G baseline gave ~9 Mbps TCP uplink, half of 4G's ~19.6 Mbps on the same PC. The cause was the UE's transmit gain, not the radio stack or the CPU.
 
@@ -55,8 +55,22 @@ Each 10 dB less gain raises the SINR by roughly 10 dB until the signal drops bel
 
 The uplink went up ~5×. These are results of this setup (cell bandwidth, srsUE, ZMQ, one PC), not of 4G vs 5G in general.
 
+## Downlink retransmits: the `ogstun` queue
+
+The 5G downlink had ~1000 TCP retransmits per 20 s run (against ~25 on 4G), with no radio errors (`nok` 0, CQI 15, MCS 28). The packets are dropped on `ogstun`, the interface between the host and the Open5GS UPF, before they reach the radio.
+
+`ogstun` has a 500-packet transmit queue (`qlen 500`). During TCP bursts it fills up faster than the UPF reads it, and the kernel drops the extra packets: `tx_dropped` in `ip -s link show ogstun` rises while the `fq_codel` queue itself reports no drops.
+
+Test: one 20 s TCP downlink run (`sudo ip netns exec ue1 iperf3 -c 10.45.0.1 -R -t 20`) with each queue size, counting new `tx_dropped` on `ogstun`.
+
+| `ogstun` txqueuelen | New `ogstun` drops | TCP retransmits (`Retr`) | TCP downlink |
+|---|---|---|---|
+| 500 (default) | 1013 | 1013 | 50.3 Mbps |
+| 5000 | 0 | 0 | 49.9 Mbps |
+
+Every retransmit was one of these drops. A bigger queue (`sudo ip link set ogstun txqueuelen 5000`) removes them, but the throughput stays the same: the radio link is the limit, and TCP recovered from the drops without slowing down. The default of 500 is kept; a longer queue can add delay under load.
+
 ## Still open
 
-- **5G downlink TCP retransmits are high** (~1000 per 20 s run against ~25 on 4G), with no radio errors (`nok` 0, CQI 15, MCS 28). Likely packets dropped in a full queue in the gNB or UPF, not on the radio. Not tested.
 - **TCP gets ~45 Mbps out of a ~75 Mbps MAC rate.** The UE keeps reporting a full buffer, so the gNB grants every slot at MCS 28. The gap may be MAC padding (the MAC rate counts the whole grant) or TCP itself (RTT rose to ~60 ms under load). Not tested further.
 - **4G may have the same effect.** `config/4g/ue.conf` and `enb.conf` also use high gains with ZMQ; 4G uplink uses 16-QAM at most (no 64-QAM in `sib.conf`), so it was not investigated.
