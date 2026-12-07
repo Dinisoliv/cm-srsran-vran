@@ -26,6 +26,9 @@ for nf in nrf amf smf upf ausf udm udr; do
     echo "open5gs-$nf is not running. Run ./scripts/configure_open5gs.sh (or configure_open5gs_docker.sh)" >&2; exit 1; }
 done
 
+# Ask for the password now: the programs below start with sudo in the background, where a prompt hangs.
+sudo -v
+
 mkdir -p "$RUN_DIR"
 rm -f "$RUN_DIR"/*.out
 ip netns list | grep -qw ue1 || sudo ip netns add ue1
