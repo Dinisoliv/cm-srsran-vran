@@ -1,0 +1,80 @@
+# MongoDB and the Open5GS 5G core in containers: the Docker alternative to scripts/install_open5gs.sh,
+# for hosts with no Open5GS or MongoDB package (Ubuntu 26.04). Started by scripts/install_open5gs_docker.sh.
+#
+# Host networking, so the core keeps the native addresses: AMF 127.0.0.5 (NGAP), UPF 127.0.0.7 (GTP-U),
+# NRF 127.0.0.10, SCP 127.0.0.200, UEs on ogstun 10.45.0.0/16. Our AMF and NRF configs are mounted from
+# config/5g/; the other functions use the package defaults. Logs go to /var/log/open5gs on the host.
+# Containers restart with Docker, like the native system services.
+name: open5gs
+
+x-nf: &nf
+  image: cm-srsran/open5gs:latest
+  build: open5gs
+  network_mode: host
+  restart: unless-stopped
+  volumes:
+    - ../config/5g/amf.yaml:/etc/open5gs/amf.yaml:ro
+    - ../config/5g/nrf.yaml:/etc/open5gs/nrf.yaml:ro
+    - /var/log/open5gs:/var/log/open5gs
+  depends_on: [nrf]
+
+services:
+  mongodb:
+    image: mongo:8.0
+    container_name: open5gs-mongodb
+    network_mode: host
+    restart: unless-stopped
+    command: ["mongod", "--bind_ip", "127.0.0.1"]   # the image default listens on every interface
+    volumes:
+      - mongodb-data:/data/db
+
+  nrf:
+    <<: *nf
+    container_name: open5gs-nrf
+    command: ["open5gs-nrfd", "-c", "/etc/open5gs/nrf.yaml"]
+    depends_on: [mongodb]
+  scp:
+    <<: *nf
+    container_name: open5gs-scp
+    command: ["open5gs-scpd", "-c", "/etc/open5gs/scp.yaml"]
+  amf:
+    <<: *nf
+    container_name: open5gs-amf
+    command: ["open5gs-amfd", "-c", "/etc/open5gs/amf.yaml"]
+  smf:
+    <<: *nf
+    container_name: open5gs-smf
+    command: ["open5gs-smfd", "-c", "/etc/open5gs/smf.yaml"]
+  upf:
+    <<: *nf
+    container_name: open5gs-upf
+    command: ["/usr/local/bin/upf-entrypoint.sh"]
+    cap_add: [NET_ADMIN]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+  ausf:
+    <<: *nf
+    container_name: open5gs-ausf
+    command: ["open5gs-ausfd", "-c", "/etc/open5gs/ausf.yaml"]
+  udm:
+    <<: *nf
+    container_name: open5gs-udm
+    command: ["open5gs-udmd", "-c", "/etc/open5gs/udm.yaml"]
+  udr:
+    <<: *nf
+    container_name: open5gs-udr
+    command: ["open5gs-udrd", "-c", "/etc/open5gs/udr.yaml"]
+  pcf:
+    <<: *nf
+    container_name: open5gs-pcf
+    command: ["open5gs-pcfd", "-c", "/etc/open5gs/pcf.yaml"]
+  nssf:
+    <<: *nf
+    container_name: open5gs-nssf
+    command: ["open5gs-nssfd", "-c", "/etc/open5gs/nssf.yaml"]
+  bsf:
+    <<: *nf
+    container_name: open5gs-bsf
+    command: ["open5gs-bsfd", "-c", "/etc/open5gs/bsf.yaml"]
+
+volumes:
+  mongodb-data:

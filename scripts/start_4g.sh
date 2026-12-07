@@ -22,6 +22,9 @@ if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null; then
   exit 1
 fi
 
+# Ask for the password now: the programs below start with sudo in the background, where a prompt hangs.
+sudo -v
+
 mkdir -p "$RUN_DIR"
 rm -f "$RUN_DIR"/*.out
 # srsEPC writes sequence numbers back to its database, so it gets a copy, not the repo file.
