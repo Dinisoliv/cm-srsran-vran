@@ -19,9 +19,11 @@ if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null; then
   echo "srsRAN is already running; stop it with ./scripts/stop_4g.sh or ./scripts/stop_5g.sh" >&2
   exit 1
 fi
-for nf in nrfd amfd smfd upfd ausfd udmd udrd; do
-  systemctl is-active --quiet "open5gs-$nf" || {
-    echo "open5gs-$nf is not running. Run ./scripts/configure_open5gs.sh" >&2; exit 1; }
+# Open5GS runs as system services, or in Docker containers (install_open5gs_docker.sh).
+for nf in nrf amf smf upf ausf udm udr; do
+  systemctl is-active --quiet "open5gs-${nf}d" ||
+    [ "$(docker inspect -f '{{.State.Running}}' "open5gs-$nf" 2>/dev/null)" = true ] || {
+    echo "open5gs-$nf is not running. Run ./scripts/configure_open5gs.sh (or configure_open5gs_docker.sh)" >&2; exit 1; }
 done
 
 mkdir -p "$RUN_DIR"

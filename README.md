@@ -21,6 +21,15 @@ The 5G UE is `srsue` from srsRAN 4G (T2); srsRAN Project only provides the gNB.
 ./scripts/configure_open5gs.sh  # T8: PLMN 001/01, TAC 7, and the UE's SIM in MongoDB (re-runnable)
 ```
 
+**No Open5GS package (Ubuntu 26.04):** neither the Open5GS PPA nor the MongoDB repository has packages for 26.04 yet. Run the core in Docker instead of the two steps above; everything else stays the same.
+
+```bash
+./scripts/install_open5gs_docker.sh    # T4: builds an Ubuntu 24.04 image with the same PPA, starts MongoDB and Open5GS
+./scripts/configure_open5gs_docker.sh  # T8: same PLMN, TAC, and SIM as configure_open5gs.sh (re-runnable)
+```
+
+The containers ([docker/compose.yaml](docker/compose.yaml)) use the host network, so the addresses below, `ogstun`, and the log files in `/var/log/open5gs/` are the same as natively. They restart with Docker, like system services. Stop the core with `docker compose -f docker/compose.yaml down`; `docker logs open5gs-amf` shows a function's console. Use either the native or the Docker core on a PC, not both.
+
 [config/5g/](config/5g/) holds the Open5GS files we change (AMF and NRF: PLMN and TAC) and the subscriber, which is the same SIM as the 4G UE. Open5GS's own 4G services are stopped, since 4G uses srsEPC. The core listens for the gNB on `127.0.0.5` (NGAP, AMF) and `127.0.0.7` (GTP-U, UPF); UEs get IPs from `10.45.0.0/16`, gateway `10.45.0.1`. Logs: `/var/log/open5gs/*.log`.
 
 ### macOS
