@@ -77,6 +77,8 @@ Configs are in [config/5g/](config/5g/): `gnb.yaml` is srsRAN's srsUE example wi
 
 Logs: `/tmp/srsran-5g/*.out` (console), `/tmp/gnb.log`, `/tmp/ue5g.log`, `/var/log/open5gs/*.log`. Captures: `/tmp/gnb_mac.pcap`, `/tmp/gnb_ngap.pcap`.
 
+[docs/5g_registration.md](docs/5g_registration.md) walks through a captured registration message by message (radio side, NGAP, the SBI calls between the core functions, and PFCP), with the captures in `captures/5g/` and how to open them in Wireshark. It ends with a 4G vs. 5G comparison of the two procedures.
+
 ## Measuring (ping and iperf3)
 
 With the network up (direct, not `VIA_GNURADIO`):

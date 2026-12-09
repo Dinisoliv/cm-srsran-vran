@@ -68,7 +68,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T9 | Run gNB and UE over ZMQ, get a 5G registration | srsRAN Project gNB, srsUE, ZMQ | T3, T8 | Registration log, PDU session up | Done (PR #10) |
 | T10 | Baseline ping and iperf3 on 5G | iperf3, ping | T9 | Raw results in `results/5g/` | Done (PR #10; uplink fix in `docs/5g_uplink_gain.md`) |
 | T11 | Capture and label the 4G attach | Wireshark, tcpdump | T6 | Capture file and annotated screenshots | Done (PR #5) |
-| T12 | Capture and label the 5G registration | Wireshark, tcpdump | T9 | Capture file and annotated screenshots | Not started |
+| T12 | Capture and label the 5G registration | Wireshark, tcpdump | T9 | Capture file and annotated screenshots | Done (`docs/5g_registration.md`) |
 | T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC | Not started |
 | T14 | Write start, stop, and test scripts | Bash | T7, T10 | `scripts/start_4g.sh`, `scripts/start_5g.sh`, `scripts/test.sh` | Partly: 4G and 5G start/stop and `measure.sh`; no `test.sh` |
 | T15 | Radio parameter experiments (bandwidth, MCS) | Bash, srsRAN configs | T14 | One result file per setting | Not started |
