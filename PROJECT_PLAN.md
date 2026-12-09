@@ -69,7 +69,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T10 | Baseline ping and iperf3 on 5G | iperf3, ping | T9 | Raw results in `results/5g/` | Done (PR #10; uplink fix in `docs/5g_uplink_gain.md`) |
 | T11 | Capture and label the 4G attach | Wireshark, tcpdump | T6 | Capture file and annotated screenshots | Done (PR #5) |
 | T12 | Capture and label the 5G registration | Wireshark, tcpdump | T9 | Capture file and annotated screenshots | Done (`docs/5g_registration.md`) |
-| T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC | Not started |
+| T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC | Done (`docs/radio_layers.md`) |
 | T14 | Write start, stop, test, and demo scripts | Bash, tmux | T7, T10 | `scripts/start_4g.sh`, `scripts/start_5g.sh`, `scripts/test.sh`; `scripts/demo.sh` starts everything with one command and shows the logs and metrics in a terminal layout | Partly: 4G and 5G start/stop and `measure.sh`; no `test.sh` or `demo.sh` |
 | T15 | Radio parameter experiments (bandwidth, MCS), including a matched 4G vs. 5G run: same bandwidth (5G at 10 MHz or 4G at 20 MHz), and 64-QAM uplink on 4G | Bash, srsRAN configs | T14 | One result file per setting, and one 4G and one 5G run with matched settings | Done (`docs/t15_radio_experiments.md`) |
 | T16 | Multi-UE experiment and load characterization | srsUE, GNU Radio, Bash | T14 | Throughput per UE; throughput and latency as the number of UEs grows, up to the saturation point | Not started |
