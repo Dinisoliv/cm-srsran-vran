@@ -1,0 +1,1 @@
+bw_mhz=20 max_mcs=28 ran_args= ue_args=

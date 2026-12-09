@@ -41,11 +41,15 @@ start() {    # name, args...: run in background, line-buffered, detached from th
   local name=$1; shift
   sudo setsid nohup stdbuf -oL -eL "$@" > "$RUN_DIR/$name.out" 2>&1 < /dev/null &
 }
-start gnb gnb -c gnb.yaml
+# GNB_ARGS / UE_ARGS: extra command-line options, e.g.
+#   GNB_ARGS="cell_cfg --channel_bandwidth_MHz 10" UE_ARGS="--rat.nr.nof_prb=52 --rat.nr.max_nof_prb=52"
+read -ra GNB_EXTRA <<< "${GNB_ARGS:-}"
+read -ra UE_EXTRA <<< "${UE_ARGS:-}"
+start gnb gnb -c gnb.yaml "${GNB_EXTRA[@]}"
 for _ in $(seq 20); do grep -q "gNB started" "$RUN_DIR/gnb.out" 2>/dev/null && break; sleep 1; done
 grep -q "Connection to AMF on .* completed" "$RUN_DIR/gnb.out" || {
   echo "gNB did not connect to the AMF. gNB output:" >&2; tail -5 "$RUN_DIR/gnb.out" >&2; exit 1; }
-start ue srsue ue.conf
+start ue srsue ue.conf "${UE_EXTRA[@]}"
 
 echo "Waiting up to ${ATTACH_TIMEOUT}s for the UE to register (logs: $RUN_DIR)..."
 for _ in $(seq "$ATTACH_TIMEOUT"); do
