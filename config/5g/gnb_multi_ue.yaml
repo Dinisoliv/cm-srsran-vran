@@ -1,0 +1,60 @@
+# srsRAN Project gNB for 2 UEs through GNU Radio (T16), based on gnb.yaml and srsRAN's multi-UE tutorial.
+# Differences from gnb.yaml: 10 MHz cell (52 PRB) at 11.52 Msps, so GNU Radio can mix two UEs in real time,
+# and CORESET#0 index 6 (48 PRB) instead of 12 (96 PRB, too wide for 52 PRB).
+# Started by scripts/start_5g_multi_ue.sh; the ZMQ ports below go to gnuradio/multi_ue_broker.grc, not to a UE.
+cu_cp:
+  amf:
+    addr: 127.0.0.5          # Open5GS AMF (NGAP), see /etc/open5gs/amf.yaml
+    port: 38412
+    bind_addr: 127.0.0.1
+    supported_tracking_areas:
+      - tac: 7
+        plmn_list:
+          - plmn: "00101"
+            tai_slice_support_list:
+              - sst: 1
+  inactivity_timer: 7200     # seconds; keeps idle UEs connected during demos
+
+ru_sdr:
+  device_driver: zmq
+  # DL: gNB transmits on 2000 -> GNU Radio copies it to each UE. UL: GNU Radio adds the UEs' signals -> 2001.
+  device_args: tx_port=tcp://127.0.0.1:2000,rx_port=tcp://127.0.0.1:2001,base_srate=11.52e6
+  srate: 11.52
+  tx_gain: 75
+  rx_gain: 75
+
+cell_cfg:
+  dl_arfcn: 368500           # 1842.5 MHz
+  band: 3
+  channel_bandwidth_MHz: 10
+  common_scs: 15
+  plmn: "00101"
+  tac: 7
+  pci: 1
+  pdcch:
+    common:
+      ss0_index: 0
+      coreset0_index: 6      # 48-PRB CORESET#0 (index 12 in gnb.yaml is 96 PRB, too wide for 52 PRB)
+    dedicated:
+      ss2_type: common       # srsUE only decodes the common search space and DCI formats 0_0/1_0
+      dci_format_0_1_and_1_1: false
+  prach:
+    prach_config_index: 1    # SIB1 offers all 64 preambles by default; srsUE needs config/patches/ to use them
+  pdsch:
+    mcs_table: qam64
+  pusch:
+    mcs_table: qam64
+
+metrics:
+  # Per-UE table once a second in /tmp/srsran-5g/gnb.out: one row per UE (RNTI), MCS, bitrate, SINR.
+  autostart_stdout_metrics: true
+
+log:
+  filename: /tmp/gnb.log
+  all_level: warning
+
+pcap:
+  mac_enable: true
+  mac_filename: /tmp/gnb_mac.pcap
+  ngap_enable: true
+  ngap_filename: /tmp/gnb_ngap.pcap

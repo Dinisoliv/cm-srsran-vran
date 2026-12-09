@@ -72,7 +72,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC | Not started |
 | T14 | Write start, stop, and test scripts | Bash | T7, T10 | `scripts/start_4g.sh`, `scripts/start_5g.sh`, `scripts/test.sh` | Partly: 4G and 5G start/stop and `measure.sh`; no `test.sh` |
 | T15 | Radio parameter experiments (bandwidth, MCS) | Bash, srsRAN configs | T14 | One result file per setting | Not started |
-| T16 | Multi-UE experiment and load characterization | srsUE, GNU Radio, Bash | T14 | Throughput per UE; throughput and latency as the number of UEs grows, up to the saturation point | Not started |
+| T16 | Multi-UE experiment and load characterization | srsUE, GNU Radio, Bash | T14 | Throughput per UE; throughput and latency as the number of UEs grows, up to the saturation point | Partly: 2 UEs (`docs/5g_multi_ue.md`); 3+ UEs and latency under load not done |
 | T17 | Channel noise with GNU Radio (stretch) | GNU Radio | T15, T16 | Results with and without noise | Not started |
 | T18 | Analyze results and make tables and graphs | Python, pandas, matplotlib | T15, T16 | `analysis/` scripts and charts | Not started |
 | T19 | 4G vs 5G comparison and conclusions | Python, results | T7, T10, T18 | Comparison table (results of this setup, not of 4G vs 5G in general) | Not started |

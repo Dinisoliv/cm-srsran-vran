@@ -79,6 +79,16 @@ Logs: `/tmp/srsran-5g/*.out` (console), `/tmp/gnb.log`, `/tmp/ue5g.log`, `/var/l
 
 [docs/5g_registration.md](docs/5g_registration.md) walks through a captured registration message by message (radio side, NGAP, the SBI calls between the core functions, and PFCP), with the captures in `captures/5g/` and how to open them in Wireshark. It ends with a 4G vs. 5G comparison of the two procedures.
 
+### Two UEs in one cell (T16)
+
+```bash
+./scripts/start_5g_multi_ue.sh             # gNB at 10 MHz, 2 srsUEs (netns ue1, ue2), GNU Radio broker in between
+./scripts/measure_multi_ue.sh              # each UE alone, then both together; results in results/5g_multi_ue/
+./scripts/stop_5g.sh
+```
+
+Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch (re-run `build_srsran4g.sh`). [docs/5g_multi_ue.md](docs/5g_multi_ue.md) explains the setup, the srsUE bug the patch fixes, and the results.
+
 ## Measuring (ping and iperf3)
 
 With the network up (direct, not `VIA_GNURADIO`):
