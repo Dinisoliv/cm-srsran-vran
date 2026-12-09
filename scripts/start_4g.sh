@@ -46,11 +46,15 @@ if [ "${VIA_GNURADIO:-0}" = 1 ]; then
   UE_RF=(--rf.device_args="tx_port=tcp://*:2001,rx_port=tcp://localhost:2100,id=ue,base_srate=23.04e6")
 fi
 
+# ENB_ARGS / UE_ARGS: extra command-line options, e.g. ENB_ARGS="--rf.tx_gain=50" (gain_sweep_4g.sh).
+read -ra ENB_EXTRA <<< "${ENB_ARGS:-}"
+read -ra UE_EXTRA <<< "${UE_ARGS:-}"
+
 start epc srsepc epc.conf --hss.db_file="$RUN_DIR/user_db.csv"
 sleep 2
-start enb srsenb enb.conf "${ENB_RF[@]}"
+start enb srsenb enb.conf "${ENB_RF[@]}" "${ENB_EXTRA[@]}"
 sleep 4
-start ue srsue ue.conf "${UE_RF[@]}"
+start ue srsue ue.conf "${UE_RF[@]}" "${UE_EXTRA[@]}"
 
 echo "Waiting up to ${ATTACH_TIMEOUT}s for the UE to attach (logs: $RUN_DIR)..."
 for _ in $(seq "$ATTACH_TIMEOUT"); do

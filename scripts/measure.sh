@@ -19,7 +19,7 @@ REPS="${REPS:-3}"                      # iperf3 runs per direction
 PING_COUNT="${PING_COUNT:-100}"        # at 0.2 s interval
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$REPO_DIR/results/$LABEL/$(date +%Y%m%d-%H%M%S)"
+OUT="${OUT:-$REPO_DIR/results/$LABEL/$(date +%Y%m%d-%H%M%S)}"   # OUT: set the folder (gain_sweep_4g.sh)
 in_ue() { sudo ip netns exec "$UE_NETNS" "$@"; }
 
 if ! in_ue ping -c 1 -W 3 "$SERVER_IP" >/dev/null; then
