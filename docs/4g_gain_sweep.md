@@ -22,4 +22,4 @@ The gain changes the received level (RSSI follows it dB for dB) and nothing else
 
 The reason is that srsRAN 4G passes the samples as floating-point numbers end to end, so a large value is not clipped or distorted. The SNR of ~109 dB is what a channel with no noise looks like. The srsRAN Project gNB, by contrast, flags the 5G uplink as overloaded (`ovl`) at high gain and its SINR drops.
 
-Both directions are already at the cell's limit: DL at CQI 15 / MCS 28 (36.6 Mbps at MAC), UL at the highest MCS without 64-QAM (22.5 Mbps at MAC). So the 4G baselines are not hurt by the gains, and `config/4g` stays as it is. The 4G uplink is limited by 64-QAM being off in `sib.conf` (T25).
+Both directions are already at the cell's limit: DL at CQI 15 / MCS 28 (36.6 Mbps at MAC), UL at the highest MCS without 64-QAM (22.5 Mbps at MAC). So the 4G baselines are not hurt by the gains, and `config/4g` stays as it is. The 4G uplink is limited by 64-QAM being off in `sib.conf` (T15).
