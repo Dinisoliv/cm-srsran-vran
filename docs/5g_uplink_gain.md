@@ -68,7 +68,7 @@ Test: one 20 s TCP downlink run (`sudo ip netns exec ue1 iperf3 -c 10.45.0.1 -R 
 | 500 (default) | 1013 | 1013 | 50.3 Mbps |
 | 5000 | 0 | 0 | 49.9 Mbps |
 
-Every retransmit was one of these drops. A bigger queue (`sudo ip link set ogstun txqueuelen 5000`) removes them, but the throughput stays the same: the radio link is the limit, and TCP recovered from the drops without slowing down. The default of 500 is kept; a longer queue can add delay under load.
+Every retransmit was one of these drops. A bigger queue (`sudo ip link set ogstun txqueuelen 5000`) removes them, but the throughput stays the same: the radio link is the limit, and TCP recovered from the drops without slowing down. `scripts/start_5g.sh` sets the queue to 5000 (`OGSTUN_QLEN` to change it), so later 5G runs have no retransmits from this; runs before that change, such as the baseline above, have ~1000.
 
 ## Still open
 

@@ -72,7 +72,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC | Not started |
 | T14 | Write start, stop, and test scripts | Bash | T7, T10 | `scripts/start_4g.sh`, `scripts/start_5g.sh`, `scripts/test.sh` | Partly: 4G and 5G start/stop and `measure.sh`; no `test.sh` |
 | T15 | Radio parameter experiments (bandwidth, MCS) | Bash, srsRAN configs | T14 | One result file per setting | Not started |
-| T16 | Multi-UE experiment | srsUE, GNU Radio, Bash | T14 | Throughput per UE | Not started |
+| T16 | Multi-UE experiment and load characterization | srsUE, GNU Radio, Bash | T14 | Throughput per UE; throughput and latency as the number of UEs grows, up to the saturation point | Not started |
 | T17 | Channel noise with GNU Radio (stretch) | GNU Radio | T15, T16 | Results with and without noise | Not started |
 | T18 | Analyze results and make tables and graphs | Python, pandas, matplotlib | T15, T16 | `analysis/` scripts and charts | Not started |
 | T19 | 4G vs 5G comparison and conclusions | Python, results | T7, T10, T18 | Comparison table (results of this setup, not of 4G vs 5G in general) | Not started |
@@ -80,18 +80,19 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T21 | Slides, script, and member breakdown | Slides or PDF | T11, T12, T19 | Final slides | Not started |
 | T22 | Demo rehearsal and backup recording | Scripts, screen recording | T14, T21 | Tested demo and a recorded backup | Not started |
 | T23 | Final pitch | Slides, live demo | T22 | Pitch on 16/17 Dec | Not started |
-
-### Fairness of the 4G vs. 5G results (to fix before T19)
-
-The baselines so far (T7, T10) are not a like-for-like comparison yet. Not done now; to sort out in T15 and T19:
-
-- **Bandwidth:** 4G uses a 10 MHz cell (50 PRB), 5G a 20 MHz cell (106 PRB). 5G's higher throughput comes mainly from this. Compare at the same bandwidth (5G at 10 MHz or 4G at 20 MHz), or per MHz.
-- **4G gains:** the 4G UE uses `tx_gain 80` and the eNB `tx_gain 80` / `rx_gain 40` with ZMQ. 4G may be distorted the same way the 5G uplink was (`docs/5g_uplink_gain.md`). Check with a gain sweep.
-- **4G uplink modulation:** 64-QAM is off in `config/4g/sib.conf` (16-QAM maximum), so the 4G uplink is capped.
-- **Core:** 4G uses srsEPC, 5G uses Open5GS. Running 4G on Open5GS would remove this difference.
-- **5G downlink retransmits:** ~1000 per run are `ogstun` queue drops, not radio errors (`docs/5g_uplink_gain.md`). Use a bigger queue for comparison runs or state it next to the results.
-- **Latency:** ~30 ms on both is set by ZMQ and srsUE, not by 4G or 5G. Do not present it as a 4G vs. 5G difference.
-- **Coverage:** only TCP and ping so far; no UDP (jitter, loss) or CPU use, and only one 5G run.
+| T24 | 4G gain sweep (UE `tx_gain`, eNB `tx_gain`/`rx_gain`) | srsRAN 4G, iperf3, Bash | T7 | Sweep results, gains fixed in `config/4g/`, a note in `docs/` | Done (`docs/4g_gain_sweep.md`: gains have no effect on 4G) |
+| T25 | Matched settings for the comparison: same bandwidth (5G at 10 MHz or 4G at 20 MHz), and try 64-QAM uplink on 4G | srsRAN configs | T15, T24 | One 4G and one 5G run with matched settings | Not started |
+| T26 | 4G on the Open5GS core instead of srsEPC | Open5GS (MME, SGW, HSS), srsENB | T4, T6 | `config/4g/` for Open5GS, 4G baseline on that core | Not started |
+| T27 | Extend `measure.sh`: UDP at a fixed rate (jitter, loss), CPU use | Bash, iperf3 | T14 | New columns in `summary.csv` | Not started |
+| T28 | Web page and video service on the core side; page-load and video start-up time on 4G and 5G. Stretch: compare service types over UDP and TCP (for example a UDP voice or video stream against a TCP download) | Python http.server or nginx, ffmpeg, iperf3 | T10 | Results and a demo service | Not started |
+| T29 | QoS cap: subscriber AMBR in Open5GS, for example 10 Mbps (check it is enforced; otherwise `tc` on `ogstun`) | Open5GS, MongoDB | T8 | iperf3 with and without the cap | Not started |
+| T30 | CU/DU split: `srscu` and `srsdu` connected over F1 | srsRAN Project | T9 | Config, F1AP capture, baseline vs. the single gNB | Not started |
+| T31 | Failure lab: wrong K, OPc, IMSI, or PLMN | Open5GS, Wireshark | T11, T12 | Reject messages, captured and labelled | Not started |
+| T32 | Live demo view: one command starts everything, terminal layout with logs and metrics | Bash, tmux | T14 | `scripts/demo.sh` | Not started |
+| T33 | Edge vs. cloud: delay on `ogstun` with `tc netem` | tc netem, ping, T28's service | T28 | Latency and page-load time at several delays | Not started |
+| T34 | Network slices: two slices (SST) or data networks (DNN) with different QoS (srsUE support is limited; test that first) | Open5GS, gNB config, srsUE | T8, T9 | Two sessions with different QoS, or a note on why srsUE cannot | Not started |
+| T35 | Live metrics dashboard: gNB metrics (MCS, SINR, throughput) in Grafana during the demo | srsRAN Project's Grafana setup (`docker/`) | T9 | Dashboard running during the demo | Not started |
+| T36 | Open RAN near-RT RIC: connect a RIC to the gNB over E2 and read its KPM metrics with an xApp (high risk this late) | O-RAN SC RIC or FlexRIC (Docker), srsRAN Project E2 agent | T9 | RIC and gNB connected over E2, KPM metrics read by an xApp | Not started |
 
 ## Repository layout
 
@@ -126,31 +127,3 @@ The baselines so far (T7, T10) are not a like-for-like comparison yet. Not done 
 - **Not committed:** build folders, binaries, MongoDB data, large captures (`.pcap`), and real secrets. Use a `.gitignore` for these.
 - **Local config files:** each PC keeps its own interface names and ports in local files that Git ignores.
 - **Branches:** one branch per task, named after the ID (for example `T9-5g-registration`). Merge through pull requests into `main`.
-
-## Ideas for creativity
-
-Two tiers. Do tier 1 first, after the critical path is safe. Tier 2 is only for spare time.
-
-### Tier 1: do these first
-
-- **Services on the network:** run a web server and a video stream (HTTP or HLS) on the core side (`10.45.0.1` on 5G), and use them from the UE namespace (`ue1`). Measure page-load and video start-up time on 4G and 5G. Video playing through our network is the clearest demo for the audience.
-- **QoS cap:** set the subscriber's session bandwidth limit (AMBR) in Open5GS, for example 10 Mbps, and show iperf3 and the video stopping at that limit.
-- **CU/DU split:** run the gNB as separate CU and DU programs (`srscu` and `srsdu`) connected over F1. Capture F1AP and measure what the split costs. This makes it a virtual RAN, not just srsRAN on one PC.
-- **4G on Open5GS:** connect the eNB to the Open5GS MME instead of srsEPC. Both generations then share one core, which makes the 4G vs. 5G comparison fairer (T19).
-- **Failure lab:** break one setting on purpose, such as a wrong key, wrong OPc, unknown IMSI, or wrong network ID, and show the reject message in Wireshark.
-- **Automatic call flow:** a Python script turns a capture into a labeled timeline of the attach or registration steps.
-- **Traffic profiles:** compare ping with steady UDP traffic at a fixed bitrate, which is closer to video or voice.
-- **Live log view:** a terminal layout that shows eNB or gNB logs and the metrics table during the demo.
-- **One-command demo:** a single script starts the core, cell, and UE, then runs the test.
-
-### Tier 2: if there is time
-
-- **Throughput vs. load curve:** plot latency as the number of UEs grows, to find the saturation point. Needs multi-UE (T16).
-- **Live metrics dashboard:** send the gNB metrics as JSON to Grafana, so MCS, SINR, and throughput update on screen during the demo.
-- **Adjustable channel:** put GNU Radio between the UE and the gNB and add noise with a slider; the SINR and MCS drop and the video stalls (T17).
-- **Edge vs. cloud:** add delay with `tc netem` to emulate a distant UPF, and compare ping and page-load time with a nearby one.
-- **CPU cost of the virtual RAN:** measure gNB CPU use against throughput, with and without pinning it to fixed cores.
-- **Idle mode and wake-up:** lower `inactivity_timer`, let the UE go idle, and measure the slower first ping when it reconnects.
-- **Containers:** run the core, gNB, and UE with Docker Compose, started with one command.
-- **Slices or data networks:** two DNNs or slices (SST) with different QoS. srsUE support is limited, so test it first.
-- **Open RAN RIC:** connect a near-RT RIC (FlexRIC) to the gNB over E2 and read its KPM metrics. High risk this late.
