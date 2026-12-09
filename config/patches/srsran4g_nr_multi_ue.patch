@@ -1,0 +1,39 @@
+diff --git a/srsue/src/stack/mac_nr/proc_ra_nr.cc b/srsue/src/stack/mac_nr/proc_ra_nr.cc
+index f94489d..e34bf4c 100644
+--- a/srsue/src/stack/mac_nr/proc_ra_nr.cc
++++ b/srsue/src/stack/mac_nr/proc_ra_nr.cc
+@@ -175,7 +175,9 @@ void proc_ra_nr::ra_preamble_transmission()
+   preamble_received_target_power = rach_cfg.PreambleReceivedTargetPower + delta_preamble +
+                                    (preamble_transmission_counter - 1) * rach_cfg.powerRampingStep +
+                                    power_offset_2step_ra;
+-  preamble_index = 0;
++  // Pick one of the 64 contention-based preambles at random (TS 38.321 5.1.2) instead of always 0, so that
++  // several UEs in one cell do not all send the same preamble (cm-srsran-vran T16, multi-UE).
++  preamble_index = rand() % 64;
+   prach_occasion = 0;
+   // instruct the physical layer to transmit the Random Access Preamble using the selected PRACH occasion, corresponding
+   // RA-RNTI (if available), PREAMBLE_INDEX, and PREAMBLE_RECEIVED_TARGET_POWER.
+diff --git a/srsue/src/stack/rrc_nr/rrc_nr.cc b/srsue/src/stack/rrc_nr/rrc_nr.cc
+index 325ee70..7d25329 100644
+--- a/srsue/src/stack/rrc_nr/rrc_nr.cc
++++ b/srsue/src/stack/rrc_nr/rrc_nr.cc
+@@ -27,6 +27,8 @@
+ #include "srsran/interfaces/ue_rlc_interfaces.h"
+ #include "srsue/hdr/stack/rrc_nr/rrc_nr_procedures.h"
+ #include "srsue/hdr/stack/upper/usim.h"
++#include <ctime>
++#include <unistd.h>
+ 
+ using namespace asn1::rrc_nr;
+ using namespace asn1;
+@@ -73,6 +75,10 @@ int rrc_nr::init(phy_interface_rrc_nr*       phy_,
+   rrc_eutra = rrc_eutra_;
+   usim      = usim_;
+   stack     = stack_;
++
++  // rand() picks the RRCSetupRequest random identity and the PRACH preamble. Unseeded, every srsUE gets the same
++  // values, so two UEs take each other's contention resolution (cm-srsran-vran T16, multi-UE).
++  srand(time(nullptr) ^ (getpid() << 16));
+   args      = args_;
+ 
+   // allocate RRC timers
