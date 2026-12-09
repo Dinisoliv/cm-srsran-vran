@@ -61,11 +61,39 @@ The 4G uplink gains 44%. Downlink is unchanged (31.8 Mbps).
 | TCP UL (Mbps) | 19.3 (27.7 with 64-QAM) | 32.6 | 43.6 (16-QAM) | 46.5 |
 | Ping avg (ms) | 30.0 | 27.2 | 32.4 | 30.0 |
 
-- **Downlink: 4G is ahead at the same bandwidth** (about 20–30% more TCP and MAC throughput), even though both run at MCS 28 with no errors. The 5G downlink MAC rate (59 Mbps at 20 MHz) is also lower than the 5G uplink's (75 Mbps). A likely reason is the srsUE setup: the gNB has to use the fallback DCI format 1_0 and the common search space (`gnb.yaml`), which limits the downlink configuration; more of each slot may go to control and reference signals. Not investigated further.
+- **Downlink: 4G is ahead at the same bandwidth** (about 20–30% more TCP and MAC throughput), even though both run at MCS 28 with no errors. The 5G downlink MAC rate (59 Mbps at 20 MHz) is also lower than the 5G uplink's (75 Mbps). Part of the cause is the fallback DCI format srsUE needs, the rest is overhead in each 5G slot; see [below](#why-the-5g-downlink-is-slower).
 - **Uplink: 5G is ahead** of 4G as configured, and still ahead of 4G with 64-QAM at 10 MHz (32.6 against 27.7 Mbps).
 - **Latency is the same (~27–32 ms) in every run**, whatever the bandwidth, MCS, or generation. It is set by the ZMQ radio and srsUE's timing, not by the radio settings, so it is not a 4G vs. 5G result.
 
 These are results of this setup (ZMQ, srsUE, one PC), not of 4G vs. 5G in general: real 5G gains come from wider carriers, 256-QAM, MIMO, and shorter slots, which srsUE over ZMQ does not use here.
+
+## Why the 5G downlink is slower
+
+srsUE only decodes the common search space and the fallback DCI formats (0_0 for uplink grants, 1_0 for downlink), so `gnb.yaml` sets `ss2_type: common` and `dci_format_0_1_and_1_1: false`. The gNB's scheduler log shows what that costs. One 20 MHz run with `GNB_ARGS="log --mac_level debug"`, 5 s TCP each way, a typical full grant each way:
+
+| 20 MHz, MCS 28 | PRBs | Symbols | DMRS symbols | Transport block | Per second (1000 slots) |
+|---|---|---|---|---|---|
+| Downlink (PDSCH, DCI 1_0) | 96 (`rb=[0..96)`) | 13 (`symb=[1..14)`) | 3 | 7941 bytes | 63.5 Mbps |
+| Uplink (PUSCH, DCI 0_0) | 104 (`rb=[2..106)`) | 14 (`symb=[0..14)`) | 3 | 9474 bytes | 75.8 Mbps |
+
+The block sizes match the 38.214 TBS formula with these numbers. The gNB schedules a downlink block in every slot; each block is just smaller:
+
+- **96 of 106 PRBs.** A DCI 1_0 in the common search space can only address the PRBs of CORESET#0, which is 96 PRB wide at 20 MHz (index 12, the widest there is) and 48 of 52 at 10 MHz (index 6). The uplink DCI 0_0 addresses the whole uplink band; only 2 PRBs go to PUCCH.
+- **13 of 14 symbols.** The first symbol of every downlink slot carries the PDCCH.
+- **3 DMRS symbols in both directions** (reference signals for channel estimation, in place of data). This is the same up and down, so it does not explain the gap; whether srsUE would work with fewer was not tested.
+
+The measured 59 Mbps is a bit under 63.5 because some slots used MCS 26 or a smaller grant when the buffer ran low.
+
+What each limit costs, from the TBS formula at MCS 28 (per 1000 slots):
+
+| Downlink layout | Transport block | Rate |
+|---|---|---|
+| As run: 96 PRB, 13 symbols, 3 DMRS | 7941 bytes | 63.5 Mbps |
+| All 106 PRB, 13 symbols, 3 DMRS | 8709 bytes | 69.7 Mbps |
+| All 106 PRB, 13 symbols, 1 DMRS | 10 497 bytes | 84.0 Mbps |
+| 4G, 100 PRB (measured MAC rate) | | 75 Mbps |
+
+So the CORESET#0 limit of the fallback DCI costs ~9%. The rest of the gap to 4G is overhead in each 5G slot: the PDCCH symbol and, above all, the 3 DMRS symbols. With 1 DMRS symbol on the full band, 5G at 20 MHz would carry more than 4G. The downlink result is therefore a result of this srsUE and gNB configuration, not of 5G as such.
 
 ## 256-QAM on 5G: not possible with srsUE
 
