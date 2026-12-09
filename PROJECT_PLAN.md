@@ -53,7 +53,7 @@ Scope: the course requires 4G with ZMQ, and suggests Open5GS or free5GC as an ex
 
 ## Task list
 
-Predecessors are the tasks that must be done first. The critical path is T1 → T3 → T9 → T10 → T15 → T18 → T19 → T32.
+Predecessors are the tasks that must be done first. The critical path is T1 → T3 → T9 → T10 → T15 → T30 → T31 → T32.
 
 | ID | Task | Tech stack | Predecessors | Deliverable | Status |
 |---|---|---|---|---|---|
@@ -74,21 +74,21 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T15 | Radio parameter experiments (bandwidth, MCS), including a matched 4G vs. 5G run: same bandwidth (5G at 10 MHz or 4G at 20 MHz), and 64-QAM uplink on 4G | Bash, srsRAN configs | T14 | One result file per setting, and one 4G and one 5G run with matched settings | Not started |
 | T16 | Multi-UE experiment and load characterization | srsUE, GNU Radio, Bash | T14 | Throughput per UE; throughput and latency as the number of UEs grows, up to the saturation point | Not started |
 | T17 | Channel noise with GNU Radio (stretch) | GNU Radio | T15, T16 | Results with and without noise | Not started |
-| T18 | Analyze results and make tables and graphs | Python, pandas, matplotlib | T15, T16 | `analysis/` scripts and charts | Not started |
-| T19 | 4G vs 5G comparison and conclusions | Python, results | T7, T10, T18 | Comparison table (results of this setup, not of 4G vs 5G in general) | Not started |
-| T20 | free5GC second core (stretch) | free5GC | T10 | Comparison notes | Not started |
-| T21 | Extend `measure.sh`: UDP at a fixed rate (jitter, loss), CPU use, and a comparison of service types over UDP and TCP (for example a UDP voice or video stream against a TCP download) | Bash, iperf3 | T14 | New columns in `summary.csv` | Not started |
-| T22 | 4G on the Open5GS core instead of srsEPC | Open5GS (MME, SGW, HSS), srsENB | T4, T6 | `config/4g/` for Open5GS, 4G baseline on that core | Not started |
-| T23 | Web page and video service on the core side; page-load and video start-up time on 4G and 5G | Python http.server or nginx, ffmpeg | T10 | Results and a demo service | Not started |
+| T18 | Extend `measure.sh`: UDP at a fixed rate (jitter, loss), CPU use, and a comparison of service types over UDP and TCP (for example a UDP voice or video stream against a TCP download) | Bash, iperf3 | T14 | New columns in `summary.csv` | Not started |
+| T19 | 4G on the Open5GS core instead of srsEPC | Open5GS (MME, SGW, HSS), srsENB | T4, T6 | `config/4g/` for Open5GS, 4G baseline on that core | Not started |
+| T20 | Web page and video service on the core side; page-load and video start-up time on 4G and 5G | Python http.server or nginx, ffmpeg | T10 | Results and a demo service | Not started |
+| T21 | QoS cap: subscriber AMBR in Open5GS, for example 10 Mbps (check it is enforced; otherwise `tc` on `ogstun`) | Open5GS, MongoDB | T8 | iperf3 with and without the cap | Not started |
+| T22 | CU/DU split: `srscu` and `srsdu` connected over F1 | srsRAN Project | T9 | Config, F1AP capture, baseline vs. the single gNB | Not started |
+| T23 | Failure lab: wrong K, OPc, IMSI, or PLMN | Open5GS, Wireshark | T11, T12 | Reject messages, captured and labelled | Not started |
 | T24 | 4G gain sweep (UE `tx_gain`, eNB `tx_gain`/`rx_gain`) | srsRAN 4G, iperf3, Bash | T7 | Sweep results, gains fixed in `config/4g/`, a note in `docs/` | Done (`docs/4g_gain_sweep.md`: gains have no effect on 4G) |
-| T25 | QoS cap: subscriber AMBR in Open5GS, for example 10 Mbps (check it is enforced; otherwise `tc` on `ogstun`) | Open5GS, MongoDB | T8 | iperf3 with and without the cap | Not started |
-| T26 | CU/DU split: `srscu` and `srsdu` connected over F1 | srsRAN Project | T9 | Config, F1AP capture, baseline vs. the single gNB | Not started |
-| T27 | Failure lab: wrong K, OPc, IMSI, or PLMN | Open5GS, Wireshark | T11, T12 | Reject messages, captured and labelled | Not started |
-| T28 | Edge vs. cloud: delay on `ogstun` with `tc netem` | tc netem, ping, T23's service | T23 | Latency and page-load time at several delays | Not started |
-| T29 | Network slices: two slices (SST) or data networks (DNN) with different QoS (srsUE support is limited; test that first) | Open5GS, gNB config, srsUE | T8, T9 | Two sessions with different QoS, or a note on why srsUE cannot | Not started |
-| T30 | Live metrics dashboard: gNB metrics (MCS, SINR, throughput) in Grafana during the demo | srsRAN Project's Grafana setup (`docker/`) | T9 | Dashboard running during the demo | Not started |
-| T31 | Open RAN near-RT RIC: connect a RIC to the gNB over E2 and read its KPM metrics with an xApp (high risk this late) | O-RAN SC RIC or FlexRIC (Docker), srsRAN Project E2 agent | T9 | RIC and gNB connected over E2, KPM metrics read by an xApp | Not started |
-| T32 | Slides, script, and member breakdown; demo rehearsal and backup recording; final pitch | Slides or PDF, scripts, screen recording, live demo | T11, T12, T14, T19 | Final slides, a tested demo with a recorded backup, and the pitch on 16/17 Dec | Not started |
+| T25 | Edge vs. cloud: delay on `ogstun` with `tc netem` | tc netem, ping, T20's service | T20 | Latency and page-load time at several delays | Not started |
+| T26 | Network slices: two slices (SST) or data networks (DNN) with different QoS (srsUE support is limited; test that first) | Open5GS, gNB config, srsUE | T8, T9 | Two sessions with different QoS, or a note on why srsUE cannot | Not started |
+| T27 | Live metrics dashboard: gNB metrics (MCS, SINR, throughput) in Grafana during the demo | srsRAN Project's Grafana setup (`docker/`) | T9 | Dashboard running during the demo | Not started |
+| T28 | Open RAN near-RT RIC: connect a RIC to the gNB over E2 and read its KPM metrics with an xApp (high risk this late) | O-RAN SC RIC or FlexRIC (Docker), srsRAN Project E2 agent | T9 | RIC and gNB connected over E2, KPM metrics read by an xApp | Not started |
+| T29 | free5GC second core (stretch) | free5GC | T10 | Comparison notes | Not started |
+| T30 | Analyze results and make tables and graphs | Python, pandas, matplotlib | T15, T16, T18, T19 | `analysis/` scripts and charts | Not started |
+| T31 | 4G vs 5G comparison and conclusions | Python, results | T7, T10, T30 | Comparison table (results of this setup, not of 4G vs 5G in general) | Not started |
+| T32 | Slides, script, and member breakdown; demo rehearsal and backup recording; final pitch | Slides or PDF, scripts, screen recording, live demo | T11, T12, T14, T31 | Final slides, a tested demo with a recorded backup, and the pitch on 16/17 Dec | Not started |
 
 ## Repository layout
 
