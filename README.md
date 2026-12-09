@@ -91,6 +91,8 @@ Results go to `results/4g/<timestamp>/`: raw `ping.txt` and `iperf_tcp_{dl,ul}_<
 
 Numbers depend on the machine (the ZMQ radio is CPU-bound), so compare runs from the same machine only; `meta.txt` says which.
 
+Radio parameter experiments (T15): `./scripts/t15_experiments.sh` (~30 min, `--list` shows the runs) starts 4G and 5G with different bandwidths, MCS caps, and 64-QAM uplink on 4G, measures each, and writes `results/t15/<timestamp>/summary.csv`. Results: [docs/t15_radio_experiments.md](docs/t15_radio_experiments.md).
+
 ## Watching the radio signal (GNU Radio)
 
 [gnuradio/zmq_broker.grc](gnuradio/zmq_broker.grc) sits in the middle of the ZMQ link, passes the I/Q samples through, and shows the downlink spectrum and waterfall and the uplink spectrum.

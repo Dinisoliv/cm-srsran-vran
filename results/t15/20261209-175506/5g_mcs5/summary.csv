@@ -1,0 +1,14 @@
+test,rep,metric,value
+ping,,loss_pct,0
+ping,,rtt_min_ms,19.615
+ping,,rtt_avg_ms,30.152
+ping,,rtt_max_ms,39.945
+ping,,rtt_mdev_ms,5.840
+tcp_dl,1,mbps,3.36
+tcp_dl,1,retransmits,0
+tcp_dl,2,mbps,3.36
+tcp_dl,2,retransmits,0
+tcp_ul,1,mbps,4.39
+tcp_ul,1,retransmits,68
+tcp_ul,2,mbps,4.39
+tcp_ul,2,retransmits,60

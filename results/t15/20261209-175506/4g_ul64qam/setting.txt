@@ -1,0 +1,1 @@
+bw_mhz=10 max_mcs=28 ran_args=--enb_files.sib_config=/tmp/srsran-4g-sib_64qam.conf ue_args=--rrc.ue_category=5

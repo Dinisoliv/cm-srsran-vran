@@ -1,0 +1,7 @@
+
+--== srsRAN gNB (commit d2f4b70) ==--
+
+Lower PHY in executor sequential baseband mode.
+srsRAN ERROR: Invalid configuration DU cell detected.
+> 256QAM MCS table cannot be used for PDSCH with fallback DCI format in SearchSpace#2
+

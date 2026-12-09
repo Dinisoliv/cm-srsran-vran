@@ -1,0 +1,1 @@
+bw_mhz=10 max_mcs=5 ran_args=--scheduler.pdsch_max_mcs=5 --scheduler.pusch_max_mcs=5 ue_args=

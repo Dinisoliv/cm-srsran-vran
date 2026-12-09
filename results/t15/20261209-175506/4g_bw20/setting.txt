@@ -1,0 +1,1 @@
+bw_mhz=20 max_mcs=28 ran_args=--enb.n_prb=100 ue_args=
