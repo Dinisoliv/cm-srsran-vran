@@ -75,7 +75,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T16 | Multi-UE experiment and load characterization | srsUE, GNU Radio, Bash | T14 | Throughput per UE; throughput and latency as the number of UEs grows, up to the saturation point | Partly: 2 UEs (`docs/5g_multi_ue.md`); 3+ UEs and latency under load not done |
 | T17 | Channel noise with GNU Radio (stretch) | GNU Radio | T15, T16 | Results with and without noise | Not started |
 | T18 | Extend `measure.sh`: UDP at a fixed rate (jitter, loss), CPU use, and a comparison of service types over UDP and TCP (for example a UDP voice or video stream against a TCP download) | Bash, iperf3 | T14 | New columns in `summary.csv` | Not started |
-| T19 | 4G on the Open5GS core instead of srsEPC | Open5GS (MME, SGW, HSS), srsENB | T4, T6 | `config/4g/` for Open5GS, 4G baseline on that core | Not started |
+| T19 | 4G on the Open5GS core instead of srsEPC | Open5GS (MME, SGW, HSS), srsENB | T4, T6 | `config/4g/` for Open5GS, 4G baseline on that core | Done on the Docker core (`docs/4g_open5gs.md`); native `configure_open5gs.sh` not yet run on Ubuntu 24.04 |
 | T20 | Web page and video service on the core side; page-load and video start-up time on 4G and 5G | Python http.server or nginx, ffmpeg | T10 | Results and a demo service | Not started |
 | T21 | QoS cap: subscriber AMBR in Open5GS, for example 10 Mbps (check it is enforced; otherwise `tc` on `ogstun`) | Open5GS, MongoDB | T8 | iperf3 with and without the cap | Not started |
 | T22 | CU/DU split: `srscu` and `srsdu` connected over F1 | srsRAN Project | T9 | Config, F1AP capture, baseline vs. the single gNB | Not started |
@@ -99,7 +99,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 ├── PROJECT_PLAN.md      This file
 ├── config/
 │   ├── versions.env     Pinned versions of all tools
-│   ├── 4g/              srsEPC, eNB, and UE configs
+│   ├── 4g/              srsEPC, eNB, and UE configs, and the Open5GS MME (CORE=open5gs)
 │   └── 5g/              Open5GS, gNB, and UE configs
 ├── scripts/             Setup, start, stop, and test scripts
 ├── analysis/            Python scripts for results and charts
