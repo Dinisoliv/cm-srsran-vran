@@ -13,7 +13,7 @@ case "${ID} ${ID_LIKE:-}" in
       build-essential cmake make gcc g++ pkg-config git \
       libfftw3-dev libmbedtls-dev libboost-program-options-dev libconfig++-dev \
       libsctp-dev libzmq3-dev libyaml-cpp-dev libgtest-dev \
-      iproute2 iputils-ping net-tools iperf3 tcpdump tshark \
+      iproute2 iputils-ping net-tools iperf3 tcpdump tshark tmux \
       python3 python3-pandas python3-matplotlib gnuradio
     ;;
   *fedora*|*rhel*)
@@ -22,14 +22,14 @@ case "${ID} ${ID_LIKE:-}" in
       gcc gcc-c++ make cmake pkgconf-pkg-config git \
       fftw-devel mbedtls-devel boost-devel libconfig-devel \
       lksctp-tools-devel zeromq-devel yaml-cpp-devel gtest-devel \
-      iproute iputils net-tools iperf3 tcpdump wireshark-cli \
+      iproute iputils net-tools iperf3 tcpdump wireshark-cli tmux \
       python3 python3-pandas python3-matplotlib gnuradio
     ;;
   *arch*)
     # Untested.
     sudo pacman -Syu --needed --noconfirm \
       base-devel cmake git fftw mbedtls boost libconfig lksctp-tools zeromq yaml-cpp gtest \
-      iproute2 iputils net-tools iperf3 tcpdump wireshark-cli \
+      iproute2 iputils net-tools iperf3 tcpdump wireshark-cli tmux \
       python python-pandas python-matplotlib gnuradio
     ;;
   *)

@@ -3,7 +3,7 @@
 # Usage: ./scripts/configure_open5gs.sh   (after install_open5gs.sh; uses sudo; safe to re-run)
 # - config/5g/{amf,nrf}.yaml -> /etc/open5gs (originals kept once as *.yaml.orig)
 # - stops Open5GS's own 4G core services: 4G uses srsEPC (config/4g)
-# - adds or updates the subscriber in config/5g/subscriber.env
+# - adds or updates the subscribers in config/5g/subscriber.env (IMSI and EXTRA_IMSIS)
 set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -25,20 +25,23 @@ sudo systemctl restart open5gs-scpd open5gs-amfd open5gs-smfd open5gs-upfd open5
   open5gs-udmd open5gs-udrd open5gs-pcfd open5gs-nssfd open5gs-bsfd
 
 # Subscriber document as written by Open5GS's open5gs-dbctl 2.8.0 ("add"), upserted by IMSI.
-mongosh --quiet mongodb://localhost/open5gs --eval "
-const doc = {
-  schema_version: NumberInt(1), imsi: '$IMSI', msisdn: [], imeisv: [], mme_host: [], mm_realm: [], purge_flag: [],
-  slice: [{ sst: NumberInt($SST), default_indicator: true, _id: new ObjectId(), session: [{
-    name: '$APN', type: NumberInt(3), _id: new ObjectId(), pcc_rule: [],
-    qos: { index: NumberInt(9), arp: { priority_level: NumberInt(8), pre_emption_capability: NumberInt(1), pre_emption_vulnerability: NumberInt(2) } },
-    ambr: { downlink: { value: NumberInt(1000000000), unit: NumberInt(0) }, uplink: { value: NumberInt(1000000000), unit: NumberInt(0) } } }] }],
-  security: { k: '$K', op: null, opc: '$OPC', amf: '8000' },
-  ambr: { downlink: { value: NumberInt(1000000000), unit: NumberInt(0) }, uplink: { value: NumberInt(1000000000), unit: NumberInt(0) } },
-  access_restriction_data: 32, network_access_mode: 0, subscriber_status: 0, operator_determined_barring: 0,
-  subscribed_rau_tau_timer: 12, __v: 0 };
-db.subscribers.replaceOne({ imsi: '$IMSI' }, doc, { upsert: true });
-print('subscriber ' + db.subscribers.findOne({ imsi: '$IMSI' }).imsi + ': in database');
-"
+ALL_IMSIS="$IMSI ${EXTRA_IMSIS:-}"
+for IMSI in $ALL_IMSIS; do
+  mongosh --quiet mongodb://localhost/open5gs --eval "
+  const doc = {
+    schema_version: NumberInt(1), imsi: '$IMSI', msisdn: [], imeisv: [], mme_host: [], mm_realm: [], purge_flag: [],
+    slice: [{ sst: NumberInt($SST), default_indicator: true, _id: new ObjectId(), session: [{
+      name: '$APN', type: NumberInt(3), _id: new ObjectId(), pcc_rule: [],
+      qos: { index: NumberInt(9), arp: { priority_level: NumberInt(8), pre_emption_capability: NumberInt(1), pre_emption_vulnerability: NumberInt(2) } },
+      ambr: { downlink: { value: NumberInt(1000000000), unit: NumberInt(0) }, uplink: { value: NumberInt(1000000000), unit: NumberInt(0) } } }] }],
+    security: { k: '$K', op: null, opc: '$OPC', amf: '8000' },
+    ambr: { downlink: { value: NumberInt(1000000000), unit: NumberInt(0) }, uplink: { value: NumberInt(1000000000), unit: NumberInt(0) } },
+    access_restriction_data: 32, network_access_mode: 0, subscriber_status: 0, operator_determined_barring: 0,
+    subscribed_rau_tau_timer: 12, __v: 0 };
+  db.subscribers.replaceOne({ imsi: '$IMSI' }, doc, { upsert: true });
+  print('subscriber ' + db.subscribers.findOne({ imsi: '$IMSI' }).imsi + ': in database');
+  "
+done
 
 # Check: the 5G functions run again and the AMF loaded our PLMN.
 sleep 3
@@ -48,4 +51,4 @@ for nf in nrfd scpd amfd smfd upfd ausfd udmd udrd pcfd nssfd bsfd; do
 done
 [ "$failed" = 0 ] || { echo "See: journalctl -u open5gs-<name> -n 30" >&2; exit 1; }
 sudo grep -q 'mcc: 001' /etc/open5gs/amf.yaml
-echo "Open5GS configured: PLMN 001/01, TAC 7, subscriber $IMSI (APN $APN). UE IPs come from 10.45.0.0/16."
+echo "Open5GS configured: PLMN 001/01, TAC 7, subscribers $(echo $ALL_IMSIS) (APN $APN). UE IPs come from 10.45.0.0/16."

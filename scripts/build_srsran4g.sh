@@ -16,6 +16,17 @@ if [ "$commit" != "$SRSRAN_4G_COMMIT" ]; then
   echo "Warning: $SRC is at $commit, expected $SRSRAN_4G_COMMIT" >&2
 fi
 
+# Our fixes to srsRAN 4G (config/patches/srsran4g_*.patch), applied once. srsran4g_nr_multi_ue.patch makes
+# 5G srsUEs pick a random preamble and RRC identity, so several UEs can share a cell (T16).
+for p in "$REPO_DIR"/config/patches/srsran4g_*.patch; do
+  if git -C "$SRC" apply --reverse --check "$p" 2>/dev/null; then
+    echo "Already applied: $(basename "$p")"
+  else
+    git -C "$SRC" apply "$p"
+    echo "Applied: $(basename "$p")"
+  fi
+done
+
 # shellcheck disable=SC2086  # flags are meant to split
 cmake -S "$SRC" -B "$SRC/build" $SRSRAN_4G_CMAKE_FLAGS
 cmake --build "$SRC/build" -j"$(nproc)"

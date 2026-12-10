@@ -81,6 +81,28 @@ Logs: `/tmp/srsran-5g/*.out` (console), `/tmp/gnb.log`, `/tmp/ue5g.log`, `/var/l
 
 [docs/radio_layers.md](docs/radio_layers.md) goes one level down: what PHY, MAC, RLC, PDCP, and SDAP do to a packet, with lines from the 4G and 5G logs (`captures/*/layers/`, made with `./scripts/capture_layer_logs.sh 4g|5g`), and why the ping time is ~30 ms.
 
+### Two UEs in one cell (T16)
+
+```bash
+./scripts/start_5g_multi_ue.sh             # gNB at 10 MHz, 2 srsUEs (netns ue1, ue2), GNU Radio broker in between
+./scripts/measure_multi_ue.sh              # each UE alone, then both together; results in results/5g_multi_ue/
+./scripts/stop_5g.sh
+```
+
+Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch (re-run `build_srsran4g.sh`). [docs/5g_multi_ue.md](docs/5g_multi_ue.md) explains the setup, the srsUE bug the patch fixes, and the results.
+
+## Demo and quick test (T14)
+
+```bash
+./scripts/demo.sh            # 5G; also: demo.sh 4g, demo.sh multi (2 UEs)
+./scripts/demo.sh stop       # closes the layout and stops the network
+./scripts/test.sh            # start, ping, 5 s iperf3 each way, stop: PASS/FAIL for 4G and 5G (~2 min)
+```
+
+`demo.sh` starts the network, then opens a tmux layout: the cell's console on top (for 5G, the gNB's per-UE metrics: MCS, SINR, throughput, one row per second), the UE console, the core's log (AMF and SMF, or srsEPC), and a shell inside each UE that is already pinging the core. Ctrl-C in that shell stops the ping and leaves a prompt for `iperf3 -c 10.45.0.1 -p 5201 -R` (each UE has its own iperf3 server already running, UE2 on port 5202), and the gNB metrics show the throughput live. Ctrl-b then an arrow moves between panes (or click), Ctrl-b z zooms one, Ctrl-b d leaves it running (`tmux attach -t demo` to come back).
+
+`test.sh 4g 5g multi` checks any of the three; it exits non-zero if one fails. The 2-UE setup sometimes fails to register (1 start in 5 on the Mac VM: neither UE gets through random access); `demo.sh stop` and start again.
+
 ## Measuring (ping and iperf3)
 
 With the network up (direct, not `VIA_GNURADIO`):
