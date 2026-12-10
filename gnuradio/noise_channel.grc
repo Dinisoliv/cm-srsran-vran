@@ -1,0 +1,296 @@
+options:
+  parameters:
+    author: cm-srsran-vran
+    category: '[GRC Hier Blocks]'
+    description: 'T17: one UE and one cell over ZMQ with white Gaussian noise added in each direction.
+      Ports as in multi_ue_broker.grc (cell tx 2000 / rx 2001, UE rx 2100 / tx 2101); started by
+      ./scripts/start_5g_noise.sh. No GUI, so it keeps up in real time. The noise power (dB relative to full scale) can be changed
+      while it runs, over XML-RPC on port 8098 (set_dl_noise_db, set_ul_noise_db). Once per second it
+      prints the signal power, the noise power and their ratio for each direction. The power is measured
+      with C++ blocks only, so no Python touches the sample stream.'
+    generate_options: no_gui
+    id: noise_channel
+    output_language: python
+    run: 'True'
+    run_command: '{python} -u {filename}'
+    run_options: run
+    title: srsRAN over ZMQ - noise channel
+  states:
+    coordinate: [8, 8]
+    rotation: 0
+    state: enabled
+
+blocks:
+- name: dl_noise_db
+  id: variable
+  parameters:
+    comment: 'Downlink noise power in dB relative to full scale (amplitude 1). -999 = no noise.'
+    value: '-999'
+  states:
+    coordinate: [320, 12]
+    rotation: 0
+    state: enabled
+- name: ul_noise_db
+  id: variable
+  parameters:
+    comment: 'Uplink noise power in dB relative to full scale (amplitude 1). -999 = no noise.'
+    value: '-999'
+  states:
+    coordinate: [480, 12]
+    rotation: 0
+    state: enabled
+- name: xmlrpc_server_0
+  id: xmlrpc_server
+  parameters:
+    addr: localhost
+    port: '8098'
+  states:
+    coordinate: [640, 12]
+    rotation: 0
+    state: enabled
+
+- name: meter_n
+  id: variable
+  parameters:
+    comment: 'Samples per power measurement: 100 ms at 11.52 Msps.'
+    value: '1152000'
+  states:
+    coordinate: [800, 12]
+    rotation: 0
+    state: enabled
+- name: report
+  id: snippet
+  parameters:
+    code: |-
+      # Once per second: mean signal power of the last 100 ms (C++ probes), the noise power that is set,
+      # the SNR, and the sample rate the link runs at (11.52 Msps = real time for the 10 MHz cell).
+      import math, threading, time
+      def _report(tb=self):
+          step = tb.meter_n // 100   # samples per 1 ms sum: counts the samples to 0.01 Msps
+          last = {d: (time.time(), getattr(tb, d + '_sum').nitems_written(0)) for d in ('dl', 'ul')}
+          while True:
+              time.sleep(1)
+              for d in ('dl', 'ul'):
+                  probe = getattr(tb, d + '_probe')
+                  t, n = time.time(), getattr(tb, d + '_sum').nitems_written(0)
+                  rate = (n - last[d][1]) * step / (t - last[d][0]) / 1e6
+                  last[d] = (t, n)
+                  p = probe.level() / tb.meter_n
+                  s = 10 * math.log10(p) if p > 0 else float('-inf')
+                  w = getattr(tb, d + '_noise_db')
+                  snr = f'{s - w:6.1f} dB' if w > -900 else '   off'
+                  print(f'{d.upper()}: signal {s:7.1f} dB  noise {w:7.1f} dB  SNR {snr}  ({rate:5.2f} Msps)', flush=True)
+      threading.Thread(target=_report, daemon=True).start()
+    priority: '0'
+    section: main_after_start
+  states:
+    coordinate: [800, 80]
+    rotation: 0
+    state: enabled
+
+- name: dl_mag2
+  id: blocks_complex_to_mag_squared
+  parameters:
+    vlen: '1'
+  states:
+    coordinate: [240, 300]
+    rotation: 0
+    state: enabled
+- name: dl_sum
+  id: blocks_integrate_xx
+  parameters:
+    comment: 'Sum of 1 ms of power; the next block adds 100 of these. One block cannot sum
+      meter_n samples at once: its input buffer would have to hold them all.'
+    decim: meter_n // 100
+    type: float
+    vlen: '1'
+  states:
+    coordinate: [400, 300]
+    rotation: 0
+    state: enabled
+- name: dl_sum2
+  id: blocks_integrate_xx
+  parameters:
+    decim: '100'
+    type: float
+    vlen: '1'
+  states:
+    coordinate: [480, 360]
+    rotation: 0
+    state: enabled
+- name: dl_probe
+  id: blocks_probe_signal_x
+  parameters:
+    type: float
+  states:
+    coordinate: [560, 300]
+    rotation: 0
+    state: enabled
+- name: ul_mag2
+  id: blocks_complex_to_mag_squared
+  parameters:
+    vlen: '1'
+  states:
+    coordinate: [240, 540]
+    rotation: 0
+    state: enabled
+- name: ul_sum
+  id: blocks_integrate_xx
+  parameters:
+    comment: 'Sum of 1 ms of power; the next block adds 100 of these. One block cannot sum
+      meter_n samples at once: its input buffer would have to hold them all.'
+    decim: meter_n // 100
+    type: float
+    vlen: '1'
+  states:
+    coordinate: [400, 540]
+    rotation: 0
+    state: enabled
+- name: ul_sum2
+  id: blocks_integrate_xx
+  parameters:
+    decim: '100'
+    type: float
+    vlen: '1'
+  states:
+    coordinate: [480, 600]
+    rotation: 0
+    state: enabled
+- name: ul_probe
+  id: blocks_probe_signal_x
+  parameters:
+    type: float
+  states:
+    coordinate: [560, 540]
+    rotation: 0
+    state: enabled
+
+# Downlink: cell tx (bound on 2000) -> + noise -> UE rx (connects to 2100)
+- name: dl_from_cell
+  id: zeromq_req_source
+  parameters:
+    address: tcp://localhost:2000
+    bind: 'False'
+    hwm: '-1'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [16, 140]
+    rotation: 0
+    state: enabled
+- name: dl_noise
+  id: analog_fastnoise_source_x
+  parameters:
+    comment: 'Fast noise source: draws from a pool of 2^20 precomputed Gaussian samples. The
+      plain Noise Source only makes ~16 Msps here, too slow for the 23.04 Msps ZMQ link.'
+    amp: 10**(dl_noise_db/20)
+    samples: 2**20
+    noise_type: analog.GR_GAUSSIAN
+    seed: '1'
+    type: complex
+  states:
+    coordinate: [16, 220]
+    rotation: 0
+    state: enabled
+- name: dl_add
+  id: blocks_add_xx
+  parameters:
+    comment: ''
+    num_inputs: '2'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [240, 160]
+    rotation: 0
+    state: enabled
+- name: dl_to_ue
+  id: zeromq_rep_sink
+  parameters:
+    address: tcp://*:2100
+    bind: 'True'
+    hwm: '-1'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [400, 140]
+    rotation: 0
+    state: enabled
+
+# Uplink: UE tx (bound on 2101) -> + noise -> cell rx (connects to 2001)
+- name: ul_from_ue
+  id: zeromq_req_source
+  parameters:
+    address: tcp://localhost:2101
+    bind: 'False'
+    hwm: '-1'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [16, 380]
+    rotation: 0
+    state: enabled
+- name: ul_noise
+  id: analog_fastnoise_source_x
+  parameters:
+    comment: 'Fast noise source: draws from a pool of 2^20 precomputed Gaussian samples. The
+      plain Noise Source only makes ~16 Msps here, too slow for the 23.04 Msps ZMQ link.'
+    amp: 10**(ul_noise_db/20)
+    samples: 2**20
+    noise_type: analog.GR_GAUSSIAN
+    seed: '2'
+    type: complex
+  states:
+    coordinate: [16, 460]
+    rotation: 0
+    state: enabled
+- name: ul_add
+  id: blocks_add_xx
+  parameters:
+    comment: ''
+    num_inputs: '2'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [240, 400]
+    rotation: 0
+    state: enabled
+- name: ul_to_cell
+  id: zeromq_rep_sink
+  parameters:
+    address: tcp://*:2001
+    bind: 'True'
+    hwm: '-1'
+    pass_tags: 'False'
+    timeout: '100'
+    type: complex
+    vlen: '1'
+  states:
+    coordinate: [400, 380]
+    rotation: 0
+    state: enabled
+
+connections:
+- [dl_from_cell, '0', dl_add, '0']
+- [dl_noise, '0', dl_add, '1']
+- [dl_add, '0', dl_to_ue, '0']
+- [dl_from_cell, '0', dl_mag2, '0']
+- [dl_mag2, '0', dl_sum, '0']
+- [dl_sum, '0', dl_sum2, '0']
+- [dl_sum2, '0', dl_probe, '0']
+- [ul_from_ue, '0', ul_add, '0']
+- [ul_noise, '0', ul_add, '1']
+- [ul_add, '0', ul_to_cell, '0']
+- [ul_from_ue, '0', ul_mag2, '0']
+- [ul_mag2, '0', ul_sum, '0']
+- [ul_sum, '0', ul_sum2, '0']
+- [ul_sum2, '0', ul_probe, '0']
+
+metadata:
+  file_format: 1
+  grc_version: 3.10.9.2

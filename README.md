@@ -159,6 +159,19 @@ The LTE carrier shows at 2675.5–2684.5 MHz (10 MHz channel, 9 MHz occupied). T
 
 **For viewing only.** With GNU Radio in the middle the link runs slower than real time (ping 32 ms in one run, 400–1200 ms in others, against ~26 ms direct). Take measurements without `VIA_GNURADIO`.
 
+### Channel noise (T17)
+
+[gnuradio/noise_channel.grc](gnuradio/noise_channel.grc) adds white Gaussian noise to the 5G link (10 MHz cell), separately for downlink and uplink, and can change it while the network runs.
+
+```bash
+./scripts/start_5g_noise.sh                # 5G through the noise channel, no noise yet
+./scripts/noise.sh dl -25                  # downlink noise in dB full scale; `noise.sh` alone shows the SNR
+./scripts/stop_5g.sh
+./scripts/noise_sweep_5g.sh                # DL and UL noise sweeps, ~8 min: results/t17_noise/<timestamp>/
+```
+
+[docs/t17_channel_noise.md](docs/t17_channel_noise.md) explains the setup and the results: link adaptation down to 0 dB SNR on the uplink, the downlink limited by srsUE's CQI, and why only the gNB's metrics are valid under noise.
+
 ## Versions
 
 Everyone builds the versions pinned in [config/versions.env](config/versions.env). Change them only as a team.

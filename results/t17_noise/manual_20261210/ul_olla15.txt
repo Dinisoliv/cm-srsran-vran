@@ -1,0 +1,8 @@
+noise -25 |    1 4601 |  15 1.0   28   1.2M  808    0   0%     58 |  28.0  -3.9   1   25  28.7M  953   40   4%   700k   520n  n/a | UL: signal    -9.0 dB  noise   -25.0 dB  SNR   16.0 dB  ( 4.33 Msps)
+noise -20 |    1 4601 |  15 1.0   28   887k  664    0   0%     58 |  12.5  -4.0   1   14  13.6M  994    0   0%   700k   520n  n/a | UL: signal    -8.9 dB  noise   -20.0 dB  SNR   11.1 dB  ( 3.68 Msps)
+noise -15 |    1 4601 |  15 1.0   28   706k  526    0   0%     86 |   7.4  -4.0   1   10  9.29M  984   10   1%   700k   520n  n/a | UL: signal    -9.0 dB  noise   -15.0 dB  SNR    6.0 dB  ( 4.70 Msps)
+noise -12 |    1 4601 |  15 1.0   28   474k  354    0   0%     58 |   4.4  -4.0   1    7  6.49M  986    8   0%   700k   520n  n/a | UL: signal    -9.0 dB  noise   -12.0 dB  SNR    3.0 dB  ( 4.41 Msps)
+noise -9 |    1 4601 |  15 1.0   28   330k  247    0   0%      0 |   1.3  -4.0   1    4  3.83M  984   10   1%   700k   520n  n/a | UL: signal    -9.0 dB  noise    -9.0 dB  SNR    0.0 dB  ( 4.28 Msps)
+noise -6 |    1 4601 |  15 1.0   28   330k  247    0   0%      0 |   1.3  -4.0   1    4  3.83M  984   10   1%   700k   520n  n/a | UL: signal    -9.0 dB  noise    -6.0 dB  SNR   -3.0 dB  ( 0.14 Msps)
+noise -3 |    1 4601 |  15 1.0   28   330k  247    0   0%      0 |   1.3  -4.0   1    4  3.83M  984   10   1%   700k   520n  n/a | UL: signal    -8.9 dB  noise    -3.0 dB  SNR   -5.9 dB  ( 0.14 Msps)
+noise 0 |    1 4601 |  15 1.0   27    84k   65    0   0%      0 |  -9.4  -5.0   1    0   502k  330  664  66%   700k   520n  n/a | UL: signal    -9.0 dB  noise     0.0 dB  SNR   -9.0 dB  ( 5.24 Msps)
