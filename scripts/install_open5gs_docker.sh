@@ -26,7 +26,7 @@ case "$installed" in
   *) echo "Warning: Open5GS $installed in the image, expected $OPEN5GS_VERSION (config/versions.env)" >&2 ;;
 esac
 
-# Check: MongoDB answers, and the 5G core functions are running.
+# Check: MongoDB answers, and the 5G and 4G core functions are running.
 for _ in $(seq 15); do
   docker exec open5gs-mongodb mongosh --quiet --eval 'db.runCommand({ ping: 1 }).ok' 2>/dev/null | grep -qx 1 && break
   sleep 1
@@ -35,7 +35,7 @@ docker exec open5gs-mongodb mongosh --quiet --eval 'db.runCommand({ ping: 1 }).o
   { echo "MongoDB is not answering" >&2; exit 1; }
 sleep 3
 failed=0
-for nf in nrf scp amf smf upf ausf udm udr pcf nssf bsf; do
+for nf in nrf scp amf smf upf ausf udm udr pcf nssf bsf mme sgwc sgwu hss pcrf; do
   if [ "$(docker inspect -f '{{.State.Running}}' "open5gs-$nf" 2>/dev/null)" = true ]; then echo "open5gs-$nf: running"
   else echo "open5gs-$nf: NOT running" >&2; failed=1; fi
 done

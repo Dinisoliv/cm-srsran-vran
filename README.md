@@ -30,7 +30,7 @@ The 5G UE is `srsue` from srsRAN 4G (T2); srsRAN Project only provides the gNB.
 
 The containers ([docker/compose.yaml](docker/compose.yaml)) use the host network, so the addresses below, `ogstun`, and the log files in `/var/log/open5gs/` are the same as natively. They restart with Docker, like system services. Stop the core with `docker compose -f docker/compose.yaml down`; `docker logs open5gs-amf` shows a function's console. Use either the native or the Docker core on a PC, not both.
 
-[config/5g/](config/5g/) holds the Open5GS files we change (AMF and NRF: PLMN and TAC) and the subscriber, which is the same SIM as the 4G UE. Open5GS's own 4G services are stopped, since 4G uses srsEPC. The core listens for the gNB on `127.0.0.5` (NGAP, AMF) and `127.0.0.7` (GTP-U, UPF); UEs get IPs from `10.45.0.0/16`, gateway `10.45.0.1`. Logs: `/var/log/open5gs/*.log`.
+[config/5g/](config/5g/) holds the Open5GS files we change (AMF and NRF: PLMN and TAC) and the subscriber, which is the same SIM as the 4G UE. Open5GS's own 4G core (MME, SGW, HSS, PCRF; config in `config/4g/mme.yaml`) runs too, but 4G only uses it with `CORE=open5gs` (below); by default 4G uses srsEPC. The core listens for the gNB on `127.0.0.5` (NGAP, AMF) and `127.0.0.7` (GTP-U, UPF); UEs get IPs from `10.45.0.0/16`, gateway `10.45.0.1`. Logs: `/var/log/open5gs/*.log`.
 
 ### Fedora
 
@@ -82,6 +82,8 @@ Configs are in [config/4g/](config/4g/): the srsRAN defaults with the ZMQ radio 
 
 Logs go to `/tmp/srsran-4g/*.out` (console) and `/tmp/{epc,enb,ue}.log`; captures to `/tmp/enb_mac.pcap` and `/tmp/enb_s1ap.pcap`.
 
+**4G on the Open5GS core instead of srsEPC:** `CORE=open5gs ./scripts/start_4g.sh` connects the eNB to Open5GS's own 4G core (MME, SGW, HSS), so 4G and 5G share one core. The UE then gets a `10.45.0.x` address; measure with `SERVER_IP=10.45.0.1 ./scripts/measure.sh 4g_open5gs`. Re-run `configure_open5gs.sh` (or the Docker install and configure scripts) once first. See [docs/4g_open5gs.md](docs/4g_open5gs.md).
+
 [docs/4g_attach.md](docs/4g_attach.md) walks through a captured attach message by message (radio side and core side), with the captures in `captures/4g/` and how to open them in Wireshark.
 
 **First run is slow.** srsRAN times FFT algorithms on a new machine and saves the result in `/root/.srsran_fftwisdom` only on a clean stop. On the arm64 VM this took about 20 minutes per program; after that, start to attach takes about 8 seconds. Run the first time with `ATTACH_TIMEOUT=3600 ./scripts/start_4g.sh`, then stop with `stop_4g.sh` (not `kill -9`), and repeat once if the eNB still stalls at startup.
@@ -102,6 +104,8 @@ Logs: `/tmp/srsran-5g/*.out` (console), `/tmp/gnb.log`, `/tmp/ue5g.log`, `/var/l
 
 [docs/5g_registration.md](docs/5g_registration.md) walks through a captured registration message by message (radio side, NGAP, the SBI calls between the core functions, and PFCP), with the captures in `captures/5g/` and how to open them in Wireshark. It ends with a 4G vs. 5G comparison of the two procedures.
 
+[docs/radio_layers.md](docs/radio_layers.md) goes one level down: what PHY, MAC, RLC, PDCP, and SDAP do to a packet, with lines from the 4G and 5G logs (`captures/*/layers/`, made with `./scripts/capture_layer_logs.sh 4g|5g`), and why the ping time is ~30 ms.
+
 ### Two UEs in one cell (T16)
 
 ```bash
@@ -112,6 +116,16 @@ Logs: `/tmp/srsran-5g/*.out` (console), `/tmp/gnb.log`, `/tmp/ue5g.log`, `/var/l
 
 Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch (re-run `build_srsran4g.sh`). [docs/5g_multi_ue.md](docs/5g_multi_ue.md) explains the setup, the srsUE bug the patch fixes, and the results.
 
+### Capping a subscriber's rate (T21)
+
+```bash
+./scripts/qos_cap.sh 10        # AMBR 10 Mbit/s in Open5GS: signalled to the gNB, but not enforced here
+./scripts/qos_cap.sh tc 10     # enforced: tc on ogstun for the UE's IP, each way
+./scripts/qos_cap.sh tc off && ./scripts/qos_cap.sh off
+```
+
+[docs/5g_qos_cap.md](docs/5g_qos_cap.md) shows the AMBR in the NGAP capture and the results with and without the cap.
+
 ## Demo and quick test (T14)
 
 ```bash
@@ -120,7 +134,7 @@ Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our 
 ./scripts/test.sh            # start, ping, 5 s iperf3 each way, stop: PASS/FAIL for 4G and 5G (~2 min)
 ```
 
-`demo.sh` starts the network, then opens a tmux layout: the cell's console on top (for 5G, the gNB's per-UE metrics: MCS, SINR, throughput, one row per second), the UE console, the core's log (AMF and SMF, or srsEPC), and a shell inside each UE that is already pinging the core. Ctrl-C in that shell stops the ping and leaves a prompt for `iperf3 -c 10.45.0.1 -p 5201 -R` (each UE has its own iperf3 server already running, UE2 on port 5202), and the gNB metrics show the throughput live. Ctrl-b then an arrow moves between panes (or click), Ctrl-b z zooms one, Ctrl-b d leaves it running (`tmux attach -t demo` to come back).
+`demo.sh` starts the network, then opens a tmux layout: the cell's console on top (the gNB's or eNB's per-UE metrics: MCS, SINR or CQI, throughput, one row per second), the UE console, the core's log (AMF and SMF, or srsEPC), and a shell inside each UE that is already pinging the core. Ctrl-C in that shell stops the ping and leaves a prompt for `iperf3 -c 10.45.0.1 -p 5201 -R` (each UE has its own iperf3 server already running, UE2 on port 5202), and the gNB metrics show the throughput live. Ctrl-b then an arrow moves between panes (or click), Ctrl-b z zooms one, Ctrl-b d leaves it running (`tmux attach -t demo` to come back).
 
 `test.sh 4g 5g multi` checks any of the three; it exits non-zero if one fails. The 2-UE setup sometimes fails to register (1 start in 5 on the Mac VM: neither UE gets through random access); `demo.sh stop` and start again.
 
@@ -163,6 +177,19 @@ srsenb ◄──tcp:2101── GNU Radio ◄──tcp:2001── srsue     (upli
 The LTE carrier shows at 2675.5–2684.5 MHz (10 MHz channel, 9 MHz occupied). The ZMQ link always runs at 23.04 Msps, so srsRAN resamples from 11.52 Msps and a mirrored copy appears beyond ±6.4 MHz.
 
 **For viewing only.** With GNU Radio in the middle the link runs slower than real time (ping 32 ms in one run, 400–1200 ms in others, against ~26 ms direct). Take measurements without `VIA_GNURADIO`.
+
+### Channel noise (T17)
+
+[gnuradio/noise_channel.grc](gnuradio/noise_channel.grc) adds white Gaussian noise to the 5G link (10 MHz cell), separately for downlink and uplink, and can change it while the network runs.
+
+```bash
+./scripts/start_5g_noise.sh                # 5G through the noise channel, no noise yet
+./scripts/noise.sh dl -25                  # downlink noise in dB full scale; `noise.sh` alone shows the SNR
+./scripts/stop_5g.sh
+./scripts/noise_sweep_5g.sh                # DL and UL noise sweeps, ~8 min: results/t17_noise/<timestamp>/
+```
+
+[docs/t17_channel_noise.md](docs/t17_channel_noise.md) explains the setup and the results: link adaptation down to 0 dB SNR on the uplink, the downlink limited by srsUE's CQI, and why only the gNB's metrics are valid under noise.
 
 ## Versions
 

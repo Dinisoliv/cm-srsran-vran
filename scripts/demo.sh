@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # T14: live demo. Starts the network with one command, then shows it in a tmux layout: the cell's console
-# (5G: per-UE metrics, one row per second), the UE console, the core's log, and a shell inside each UE
+# (per-UE metrics, one row per second), the UE console, the core's log, and a shell inside each UE
 # that is already pinging the core.
 # Usage: ./scripts/demo.sh [5g|4g|multi]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
 #        ./scripts/demo.sh stop            closes the layout and stops the network

@@ -69,15 +69,15 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T10 | Baseline ping and iperf3 on 5G | iperf3, ping | T9 | Raw results in `results/5g/` | Done (PR #10; uplink fix in `docs/5g_uplink_gain.md`) |
 | T11 | Capture and label the 4G attach | Wireshark, tcpdump | T6 | Capture file and annotated screenshots | Done (PR #5) |
 | T12 | Capture and label the 5G registration | Wireshark, tcpdump | T9 | Capture file and annotated screenshots | Done (`docs/5g_registration.md`) |
-| T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC | Not started |
+| T13 | Study the radio-layer logs | srsRAN logs | T6, T9 | Notes on PHY, MAC, RLC, PDCP, RRC | Done (`docs/radio_layers.md`) |
 | T14 | Write start, stop, test, and demo scripts | Bash, tmux | T7, T10 | `scripts/start_4g.sh`, `scripts/start_5g.sh`, `scripts/test.sh`; `scripts/demo.sh` starts everything with one command and shows the logs and metrics in a terminal layout | Done: `demo.sh` (tmux layout for 4G, 5G or 2 UEs) and `test.sh` (PASS/FAIL per network) |
 | T15 | Radio parameter experiments (bandwidth, MCS), including a matched 4G vs. 5G run: same bandwidth (5G at 10 MHz or 4G at 20 MHz), and 64-QAM uplink on 4G | Bash, srsRAN configs | T14 | One result file per setting, and one 4G and one 5G run with matched settings | Done (`docs/t15_radio_experiments.md`) |
 | T16 | Multi-UE experiment and load characterization | srsUE, GNU Radio, Bash | T14 | Throughput per UE; throughput and latency as the number of UEs grows, up to the saturation point | Partly: 2 UEs (`docs/5g_multi_ue.md`); 3+ UEs and latency under load not done |
-| T17 | Channel noise with GNU Radio (stretch) | GNU Radio | T15, T16 | Results with and without noise | Not started |
+| T17 | Channel noise with GNU Radio (stretch) | GNU Radio | T15, T16 | Results with and without noise | Done (`docs/t17_channel_noise.md`: manual and scripted sweeps, 5G 10 MHz; 4G too slow through GNU Radio) |
 | T18 | Extend `measure.sh`: UDP at a fixed rate (jitter, loss), CPU use, and a comparison of service types over UDP and TCP (for example a UDP voice or video stream against a TCP download) | Bash, iperf3 | T14 | New columns in `summary.csv` | Done (`docs/t18_udp_cpu_services.md`) |
-| T19 | 4G on the Open5GS core instead of srsEPC | Open5GS (MME, SGW, HSS), srsENB | T4, T6 | `config/4g/` for Open5GS, 4G baseline on that core | Not started |
+| T19 | 4G on the Open5GS core instead of srsEPC | Open5GS (MME, SGW, HSS), srsENB | T4, T6 | `config/4g/` for Open5GS, 4G baseline on that core | Done on the Docker core (`docs/4g_open5gs.md`); native `configure_open5gs.sh` not yet run on Ubuntu 24.04 |
 | T20 | Web page and video service on the core side; page-load and video start-up time on 4G and 5G | Python http.server or nginx, ffmpeg | T10 | Results and a demo service | Not started |
-| T21 | QoS cap: subscriber AMBR in Open5GS, for example 10 Mbps (check it is enforced; otherwise `tc` on `ogstun`) | Open5GS, MongoDB | T8 | iperf3 with and without the cap | Not started |
+| T21 | QoS cap: subscriber AMBR in Open5GS, for example 10 Mbps (check it is enforced; otherwise `tc` on `ogstun`) | Open5GS, MongoDB | T8 | iperf3 with and without the cap | Done (`docs/5g_qos_cap.md`: AMBR is signalled but not enforced; `tc` on `ogstun` enforces it) |
 | T22 | CU/DU split: `srscu` and `srsdu` connected over F1 | srsRAN Project | T9 | Config, F1AP capture, baseline vs. the single gNB | Not started |
 | T23 | Failure lab: wrong K, OPc, IMSI, or PLMN | Open5GS, Wireshark | T11, T12 | Reject messages, captured and labelled | Not started |
 | T24 | 4G gain sweep (UE `tx_gain`, eNB `tx_gain`/`rx_gain`) | srsRAN 4G, iperf3, Bash | T7 | Sweep results, gains fixed in `config/4g/`, a note in `docs/` | Done (`docs/4g_gain_sweep.md`: gains have no effect on 4G) |
@@ -99,7 +99,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 ├── PROJECT_PLAN.md      This file
 ├── config/
 │   ├── versions.env     Pinned versions of all tools
-│   ├── 4g/              srsEPC, eNB, and UE configs
+│   ├── 4g/              srsEPC, eNB, and UE configs, and the Open5GS MME (CORE=open5gs)
 │   └── 5g/              Open5GS, gNB, and UE configs
 ├── scripts/             Setup, start, stop, and test scripts
 ├── analysis/            Python scripts for results and charts

@@ -23,10 +23,11 @@ for g in "${GAINS[@]}"; do
   echo "=== tx_gain $g (eNB and UE)"
   out="$SWEEP/tx$g"
   sudo rm -f "$REPORT"
-  if ENB_ARGS="--rf.tx_gain=$g --expert.report_json_enable=true --expert.report_json_filename=$REPORT" \
+  # CORE=srsepc: the sweep compares against the srsEPC baselines, so an exported CORE must not change it.
+  if CORE=srsepc ENB_ARGS="--rf.tx_gain=$g --expert.report_json_enable=true --expert.report_json_filename=$REPORT" \
      UE_ARGS="--rf.tx_gain=$g" "$REPO_DIR/scripts/start_4g.sh"; then
     sleep 3
-    OUT="$out" "$REPO_DIR/scripts/measure.sh" "4g_gain_tx$g" || echo "measure.sh failed for gain $g" >&2
+    CORE=srsepc OUT="$out" "$REPO_DIR/scripts/measure.sh" "4g_gain_tx$g" || echo "measure.sh failed for gain $g" >&2
   else
     echo "No attach with gain $g" >&2
     mkdir -p "$out"
