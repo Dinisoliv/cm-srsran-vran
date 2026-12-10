@@ -27,6 +27,10 @@ fi
 
 cmake --build "$SRC/build" -j"$(nproc)"
 sudo cmake --install "$SRC/build"
+# Fedora installs the libraries to /usr/local/lib64, which its loader does not search by default.
+if [ -d /usr/local/lib64 ] && ! grep -qsx /usr/local/lib64 /etc/ld.so.conf /etc/ld.so.conf.d/*.conf; then
+  echo /usr/local/lib64 | sudo tee /etc/ld.so.conf.d/usr-local-lib64.conf >/dev/null
+fi
 sudo ldconfig
 
 command -v gnb >/dev/null || { echo "gnb not on PATH after install" >&2; exit 1; }

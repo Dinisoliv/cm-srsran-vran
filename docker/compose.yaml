@@ -4,6 +4,7 @@
 # Host networking, so the core keeps the native addresses: AMF 127.0.0.5 (NGAP), UPF 127.0.0.7 (GTP-U),
 # NRF 127.0.0.10, SCP 127.0.0.200, UEs on ogstun 10.45.0.0/16. Our AMF and NRF configs are mounted from
 # config/5g/; the other functions use the package defaults. Logs go to /var/log/open5gs on the host.
+# ":z" lets SELinux hosts (Fedora) read the mounts; Docker ignores it where SELinux is off.
 # Containers restart with Docker, like the native system services.
 name: open5gs
 
@@ -13,14 +14,15 @@ x-nf: &nf
   network_mode: host
   restart: unless-stopped
   volumes:
-    - ../config/5g/amf.yaml:/etc/open5gs/amf.yaml:ro
-    - ../config/5g/nrf.yaml:/etc/open5gs/nrf.yaml:ro
-    - /var/log/open5gs:/var/log/open5gs
+    - ../config/5g/amf.yaml:/etc/open5gs/amf.yaml:ro,z
+    - ../config/5g/nrf.yaml:/etc/open5gs/nrf.yaml:ro,z
+    - /var/log/open5gs:/var/log/open5gs:z
   depends_on: [nrf]
 
 services:
   mongodb:
-    image: mongo:8.0
+    # MONGO_TAG=7.0 on Linux 6.19+ (Fedora 42): MongoDB 8 refuses those kernels (SERVER-121912).
+    image: mongo:${MONGO_TAG:-8.0}
     container_name: open5gs-mongodb
     network_mode: host
     restart: unless-stopped

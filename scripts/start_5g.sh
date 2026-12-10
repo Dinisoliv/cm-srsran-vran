@@ -20,6 +20,10 @@ if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null; then
   exit 1
 fi
 # Open5GS runs as system services, or in Docker containers (install_open5gs_docker.sh).
+if ! systemctl is-active --quiet open5gs-amfd && command -v docker >/dev/null && ! docker info >/dev/null 2>&1; then
+  echo "Cannot reach Docker. If you were just added to the docker group, log out and back in (or run: newgrp docker)." >&2
+  exit 1
+fi
 for nf in nrf amf smf upf ausf udm udr; do
   systemctl is-active --quiet "open5gs-${nf}d" ||
     [ "$(docker inspect -f '{{.State.Running}}' "open5gs-$nf" 2>/dev/null)" = true ] || {
