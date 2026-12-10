@@ -99,7 +99,7 @@ Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our 
 ./scripts/test.sh            # start, ping, 5 s iperf3 each way, stop: PASS/FAIL for 4G and 5G (~2 min)
 ```
 
-`demo.sh` starts the network, then opens a tmux layout: the cell's console on top (for 5G, the gNB's per-UE metrics: MCS, SINR, throughput, one row per second), the UE console, the core's log (AMF and SMF, or srsEPC), and a shell inside each UE that is already pinging the core. Ctrl-C in that shell stops the ping and leaves a prompt for `iperf3 -c 10.45.0.1 -p 5201 -R` (each UE has its own iperf3 server already running, UE2 on port 5202), and the gNB metrics show the throughput live. Ctrl-b then an arrow moves between panes (or click), Ctrl-b z zooms one, Ctrl-b d leaves it running (`tmux attach -t demo` to come back).
+`demo.sh` starts the network, then opens a tmux layout: the cell's console on top (the gNB's or eNB's per-UE metrics: MCS, SINR or CQI, throughput, one row per second), the UE console, the core's log (AMF and SMF, or srsEPC), and a shell inside each UE that is already pinging the core. Ctrl-C in that shell stops the ping and leaves a prompt for `iperf3 -c 10.45.0.1 -p 5201 -R` (each UE has its own iperf3 server already running, UE2 on port 5202), and the gNB metrics show the throughput live. Ctrl-b then an arrow moves between panes (or click), Ctrl-b z zooms one, Ctrl-b d leaves it running (`tmux attach -t demo` to come back).
 
 `test.sh 4g 5g multi` checks any of the three; it exits non-zero if one fails. The 2-UE setup sometimes fails to register (1 start in 5 on the Mac VM: neither UE gets through random access); `demo.sh stop` and start again.
 
