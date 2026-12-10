@@ -31,7 +31,7 @@ rm -f "$RUN_DIR"/*.out
 cp "$CONF/user_db.csv" "$RUN_DIR/user_db.csv"
 
 # The UE lives in its own network namespace so its traffic must cross the radio link.
-ip netns list | grep -qw ue1 || sudo ip netns add ue1
+sudo ip netns list | grep -qw ue1 || sudo ip netns add ue1
 
 cd "$CONF"   # enb.conf refers to sib.conf, rr.conf and rb.conf by relative path
 start() {    # name, args...: run in background, line-buffered, detached from this shell

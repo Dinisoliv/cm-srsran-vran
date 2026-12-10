@@ -15,7 +15,7 @@ GAINS=("$@"); [ ${#GAINS[@]} -gt 0 ] || GAINS=(80 50 30 10 1)
 SWEEP="$REPO_DIR/results/4g_gain_sweep/$(date +%Y%m%d-%H%M%S)"
 RUN_DIR="${RUN_DIR:-/tmp/srsran-4g}"
 REPORT="$RUN_DIR/enb_report.json"
-export DURATION="${DURATION:-15}" REPS="${REPS:-2}" PING_COUNT="${PING_COUNT:-50}"
+export DURATION="${DURATION:-15}" REPS="${REPS:-2}" PING_COUNT="${PING_COUNT:-50}" TESTS="ping tcp"
 
 sudo -v
 mkdir -p "$SWEEP"

@@ -124,15 +124,24 @@ Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our 
 
 `test.sh 4g 5g multi` checks any of the three; it exits non-zero if one fails. The 2-UE setup sometimes fails to register (1 start in 5 on the Mac VM: neither UE gets through random access); `demo.sh stop` and start again.
 
-## Measuring (ping and iperf3)
+## Measuring (ping, iperf3 TCP and UDP, CPU)
 
 With the network up (direct, not `VIA_GNURADIO`):
 
 ```bash
-./scripts/measure.sh 4g      # ~3 min: 100 pings, then 3 × 20 s TCP downlink and uplink
+./scripts/measure.sh 4g                    # ~11 min: ping, TCP, fixed-rate UDP, UDP next to TCP, CPU
+TESTS="ping tcp" ./scripts/measure.sh 4g   # ~3 min: only the T7/T10 baseline (100 pings, 3 × 20 s TCP each way)
 ```
 
-Results go to `results/4g/<timestamp>/`: raw `ping.txt` and `iperf_tcp_{dl,ul}_<n>.json`, `meta.txt` (machine, CPU, versions), and `summary.csv`. Downlink is core → UE (`iperf3 -R`). Settings: `DURATION`, `REPS`, `PING_COUNT`; for 5G also `SERVER_IP`.
+Results go to `results/4g/<timestamp>/`: the raw iperf3 JSON and `ping.txt`, `meta.txt` (machine, CPU, power profile, versions), and `summary.csv` (one row per test, run and metric). Downlink is core → UE (`iperf3 -R`). The tests (T18 added the last three):
+
+- `ping`: RTT and loss.
+- `tcp`: throughput and retransmits each way.
+- `udp`: UDP at fixed rates (`UDP_RATES`, default `5M 15M 30M`) each way: received rate, jitter, loss.
+- `mix`: a voice-like (64 kbit/s, 160 B packets) and a video-like (`MIX_VIDEO_RATE`, default 5 Mbit/s) UDP downlink stream, first alone and then next to a TCP download: jitter and loss of the stream, throughput of the TCP flow.
+- CPU: around every iperf3 run, the machine's CPU use and that of each RAN, UE and core process (`cpu_*_pct`, 100 = one core).
+
+Settings: `TESTS`, `DURATION`, `REPS`, `PING_COUNT`, `UDP_RATES`, `UDP_DURATION`, `MIX_VIDEO_RATE`; for 5G also `SERVER_IP=10.45.0.1`. Results: [docs/t18_udp_cpu_services.md](docs/t18_udp_cpu_services.md).
 
 Numbers depend on the machine (the ZMQ radio is CPU-bound), so compare runs from the same machine only; `meta.txt` says which.
 
