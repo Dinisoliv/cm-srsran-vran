@@ -35,7 +35,9 @@ MIX_VIDEO_RATE="${MIX_VIDEO_RATE:-5M}"
 # Service profiles for the mix test: voice is G.711-like (64 kbit/s in 160-byte packets, 50 per second).
 declare -A MIX=([voice]="-b 64K -l 160" [video]="-b $MIX_VIDEO_RATE")
 # Processes whose CPU time is recorded (comm names, summed over PIDs; the Docker core shows up on the host too).
-CPU_PROCS="srsepc srsenb srsue gnb open5gs-upfd open5gs-amfd open5gs-smfd"
+# iperf3 is the test tool itself (its UDP sender can use a whole core to hold the rate). Only the two servers on the
+# core side are counted: the UE's client exits before the end snapshot. So it covers the sender in downlink tests only.
+CPU_PROCS="srsepc srsenb srsue gnb open5gs-upfd open5gs-amfd open5gs-smfd iperf3"
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${OUT:-$REPO_DIR/results/$LABEL/$(date +%Y%m%d-%H%M%S)}"   # OUT: set the folder (gain_sweep_4g.sh)
