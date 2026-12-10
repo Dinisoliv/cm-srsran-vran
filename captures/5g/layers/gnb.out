@@ -1,0 +1,28 @@
+
+--== srsRAN gNB (commit d2f4b70) ==--
+
+Lower PHY in executor sequential baseband mode.
+Available radio types: zmq.
+Cell pci=1, bw=20 MHz, 1T1R, dl_arfcn=368500 (n3), dl_freq=1842.5 MHz, dl_ssb_arfcn=368410, ul_freq=1747.5 MHz
+
+N2: Connection to AMF on 127.0.0.5:38412 completed
+==== gNB started ===
+Type <h> to view help
+
+          |--------------------DL---------------------|-------------------------UL----------------------------------
+ pci rnti | cqi  ri  mcs  brate   ok  nok  (%)  dl_bs | pusch  rsrp  ri  mcs  brate   ok  nok  (%)    bsr     ta  phr
+   1 4601 |  15 1.0   14    17k   19    0   0%      0 |  47.6   ovl   1   27  67.1k   16    0   0%      0   357n  n/a
+   1 4601 |  15 1.0    0      0    0    0   0%      0 |   n/a   n/a   1    0      0    0    0   0%      0   520n  n/a
+   1 4601 |  15 1.0   27   2.6k    2    0   0%      0 |  42.6   ovl   1   28  17.4k    4    0   0%      0   520n  n/a
+   1 4601 |  15 1.0   27   5.0k    4    0   0%      0 |  42.7   ovl   1   28  34.8k    8    0   0%      0   520n  n/a
+   1 4601 |  15 1.0   27   5.2k    4    0   0%      0 |  42.6   ovl   1   28  34.8k    8    0   0%      0   520n  n/a
+   1 4601 |  15 1.0   28   7.8M  168    0   0%      0 |  42.6   ovl   1   28   326k   44    0   0%      0   520n  n/a
+   1 4601 |  15 1.0   28    57M  975    0   0%   364k |  42.6   ovl   1   28  1.54M  158    0   0%  1.04k   520n  n/a
+   1 4601 |  15 1.0   28    59M 1000    0   0%   748k |  42.7  -0.0   1   28  1.52M  165    0   0%    535   520n  n/a
+   1 4601 |  15 1.0   28    24M  630    0   0%     58 |  42.6  -2.9   1   28  13.9M  259    0   0%  77.3k   520n  n/a
+   1 4601 |  15 1.0   28   2.3M  980    0   0%     69 |  42.6  -4.4   1   28  74.2M  987    0   0%   700k   520n  n/a
+   1 4601 |  15 1.0   28   1.1M  537    0   0%      0 |  42.7  -4.5   1   28  40.1M  535    0   0%      0   520n  n/a
+Stopping...
+Logfile stored in /tmp/gnb.log
+MAC PCAP stored in /tmp/gnb_mac.pcap
+NGAP PCAP stored in /tmp/gnb_ngap.pcap
