@@ -116,6 +116,16 @@ Logs: `/tmp/srsran-5g/*.out` (console), `/tmp/gnb.log`, `/tmp/ue5g.log`, `/var/l
 
 Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch (re-run `build_srsran4g.sh`). [docs/5g_multi_ue.md](docs/5g_multi_ue.md) explains the setup, the srsUE bug the patch fixes, and the results.
 
+### Capping a subscriber's rate (T21)
+
+```bash
+./scripts/qos_cap.sh 10        # AMBR 10 Mbit/s in Open5GS: signalled to the gNB, but not enforced here
+./scripts/qos_cap.sh tc 10     # enforced: tc on ogstun for the UE's IP, each way
+./scripts/qos_cap.sh tc off && ./scripts/qos_cap.sh off
+```
+
+[docs/5g_qos_cap.md](docs/5g_qos_cap.md) shows the AMBR in the NGAP capture and the results with and without the cap.
+
 ## Demo and quick test (T14)
 
 ```bash
