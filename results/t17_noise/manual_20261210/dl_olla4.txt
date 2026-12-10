@@ -1,0 +1,8 @@
+noise -35 |    1 4601 |  15 1.0   28    29M  994    0   0%  1.75M |  42.5  -0.0   1   28   762k  150    0   0%    276   520n  n/a | DL: signal   -12.9 dB  noise   -35.0 dB  SNR   22.1 dB  (11.08 Msps)
+noise -30 |    1 4601 |  15 1.0   24    24M  994    0   0%   3.1M |  42.5   ovl   1   28   653k  150    0   0%    276   520n  n/a | DL: signal   -12.9 dB  noise   -30.0 dB  SNR   17.1 dB  (10.38 Msps)
+noise -25 |    1 4601 |  15 1.0   20    18M  980   13   1%   3.4M |  42.2  -0.0   1   28   676k  147    0   0%    142   520n  n/a | DL: signal   -12.9 dB  noise   -25.0 dB  SNR   12.1 dB  ( 9.74 Msps)
+noise -22 |    1 4601 |  15 1.0   20   7.9M  494  500  50%  3.37M |  41.1   ovl   1   28   577k  132    0   0%    142   521n  n/a | DL: signal   -13.2 dB  noise   -22.0 dB  SNR    8.8 dB  ( 8.14 Msps)
+noise -19 |    1 4601 |  15 1.0   20   4.9M  330  663  66%  3.23M |  40.3   ovl   1   28   431k   98    0   0%     28   520n  n/a | DL: signal   -13.2 dB  noise   -19.0 dB  SNR    5.8 dB  ( 8.66 Msps)
+noise -16 |    1 4601 |  15 1.0   10   322k  241  752  75%  2.39M |  24.5 -29.7   1   26   194k   45   53  54%      0   668n  n/a | DL: signal   -30.7 dB  noise   -16.0 dB  SNR  -14.7 dB  (10.92 Msps)
+noise -13 |    1 4601 |  15 1.0   10   322k  241  752  75%  2.39M |  24.5 -29.7   1   26   194k   45   53  54%      0   668n  n/a | DL: signal   -30.2 dB  noise   -13.0 dB  SNR  -17.2 dB  ( 8.34 Msps)
+noise -10 |    1 4601 |  15 1.0   10   322k  241  752  75%  2.39M |  24.5 -29.7   1   26   194k   45   53  54%      0   668n  n/a | DL: signal   -30.2 dB  noise   -10.0 dB  SNR  -20.2 dB  ( 4.87 Msps)
