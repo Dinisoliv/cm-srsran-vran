@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T8 (Docker): add the UE's SIM to the containerized Open5GS, as configure_open5gs.sh does natively.
 # Usage: ./scripts/configure_open5gs_docker.sh   (after install_open5gs_docker.sh; safe to re-run)
-# - config/5g/{amf,nrf}.yaml are mounted into the containers (docker/compose.yaml); restarting applies edits
+# - config/5g/{amf,nrf}.yaml and config/4g/mme.yaml are mounted into the containers (docker/compose.yaml); restarting applies edits
 # - adds or updates the subscribers in config/5g/subscriber.env (IMSI and EXTRA_IMSIS)
 set -euo pipefail
 
@@ -13,7 +13,7 @@ COMPOSE=(docker compose -f "$REPO_DIR/docker/compose.yaml")
 # NRF first: the other functions register with it when they start.
 "${COMPOSE[@]}" restart nrf
 sleep 1
-"${COMPOSE[@]}" restart scp amf smf upf ausf udm udr pcf nssf bsf
+"${COMPOSE[@]}" restart scp amf smf upf ausf udm udr pcf nssf bsf hss pcrf sgwu sgwc mme
 
 # Subscriber document as written by Open5GS's open5gs-dbctl 2.8.0 ("add"), upserted by IMSI.
 # Keep in step with configure_open5gs.sh.
@@ -38,10 +38,11 @@ done
 # Check: the 5G functions run again and the AMF loaded our PLMN.
 sleep 3
 failed=0
-for nf in nrf scp amf smf upf ausf udm udr pcf nssf bsf; do
+for nf in nrf scp amf smf upf ausf udm udr pcf nssf bsf mme sgwc sgwu hss pcrf; do
   [ "$(docker inspect -f '{{.State.Running}}' "open5gs-$nf" 2>/dev/null)" = true ] ||
     { echo "open5gs-$nf: NOT running" >&2; failed=1; }
 done
 [ "$failed" = 0 ] || { echo "See: docker logs open5gs-<name>, /var/log/open5gs/<name>.log" >&2; exit 1; }
 docker exec open5gs-amf grep -q 'mcc: 001' /etc/open5gs/amf.yaml
-echo "Open5GS (Docker) configured: PLMN 001/01, TAC 7, subscribers $(echo $ALL_IMSIS) (APN $APN). UE IPs come from 10.45.0.0/16."
+docker exec open5gs-mme grep -q 'mcc: 001' /etc/open5gs/mme.yaml
+echo "Open5GS (Docker) configured: PLMN 001/01, TAC 7 (5G and 4G), subscribers $(echo $ALL_IMSIS) (APN $APN). UE IPs come from 10.45.0.0/16."

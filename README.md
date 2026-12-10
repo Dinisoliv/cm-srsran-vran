@@ -30,7 +30,7 @@ The 5G UE is `srsue` from srsRAN 4G (T2); srsRAN Project only provides the gNB.
 
 The containers ([docker/compose.yaml](docker/compose.yaml)) use the host network, so the addresses below, `ogstun`, and the log files in `/var/log/open5gs/` are the same as natively. They restart with Docker, like system services. Stop the core with `docker compose -f docker/compose.yaml down`; `docker logs open5gs-amf` shows a function's console. Use either the native or the Docker core on a PC, not both.
 
-[config/5g/](config/5g/) holds the Open5GS files we change (AMF and NRF: PLMN and TAC) and the subscriber, which is the same SIM as the 4G UE. Open5GS's own 4G services are stopped, since 4G uses srsEPC. The core listens for the gNB on `127.0.0.5` (NGAP, AMF) and `127.0.0.7` (GTP-U, UPF); UEs get IPs from `10.45.0.0/16`, gateway `10.45.0.1`. Logs: `/var/log/open5gs/*.log`.
+[config/5g/](config/5g/) holds the Open5GS files we change (AMF and NRF: PLMN and TAC) and the subscriber, which is the same SIM as the 4G UE. Open5GS's own 4G core (MME, SGW, HSS, PCRF; config in `config/4g/mme.yaml`) runs too, but 4G only uses it with `CORE=open5gs` (below); by default 4G uses srsEPC. The core listens for the gNB on `127.0.0.5` (NGAP, AMF) and `127.0.0.7` (GTP-U, UPF); UEs get IPs from `10.45.0.0/16`, gateway `10.45.0.1`. Logs: `/var/log/open5gs/*.log`.
 
 ### Fedora
 
@@ -81,6 +81,8 @@ sudo ip netns exec ue1 ping 172.16.0.1     # UE -> core, through the radio link
 Configs are in [config/4g/](config/4g/): the srsRAN defaults with the ZMQ radio enabled on the eNB and UE, the UE in network namespace `ue1`, and eNB MAC and S1AP captures on. The subscriber is `ue2` in `user_db.csv`, matching the `[usim]` section of `ue.conf`.
 
 Logs go to `/tmp/srsran-4g/*.out` (console) and `/tmp/{epc,enb,ue}.log`; captures to `/tmp/enb_mac.pcap` and `/tmp/enb_s1ap.pcap`.
+
+**4G on the Open5GS core instead of srsEPC:** `CORE=open5gs ./scripts/start_4g.sh` connects the eNB to Open5GS's own 4G core (MME, SGW, HSS), so 4G and 5G share one core. The UE then gets a `10.45.0.x` address; measure with `SERVER_IP=10.45.0.1 ./scripts/measure.sh 4g_open5gs`. Re-run `configure_open5gs.sh` (or the Docker install and configure scripts) once first. See [docs/4g_open5gs.md](docs/4g_open5gs.md).
 
 [docs/4g_attach.md](docs/4g_attach.md) walks through a captured attach message by message (radio side and core side), with the captures in `captures/4g/` and how to open them in Wireshark.
 

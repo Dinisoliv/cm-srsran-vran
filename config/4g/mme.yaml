@@ -1,0 +1,48 @@
+# Open5GS 2.8.0 MME, for 4G on the Open5GS core (CORE=open5gs ./scripts/start_4g.sh, docs/4g_open5gs.md).
+# Default config changed for our network: PLMN 001/01 (was 999/70) and TAC 7 (was 1), as in config/4g/rr.conf.
+# Installed to /etc/open5gs by scripts/configure_open5gs.sh; mounted by docker/compose.yaml.
+# Not used by srsEPC, which listens on 127.0.1.100 (config/4g/epc.conf).
+logger:
+  file:
+    path: /var/log/open5gs/mme.log
+#  level: info   # fatal|error|warn|info(default)|debug|trace
+
+global:
+  max:
+    ue: 1024  # The number of UE can be increased depending on memory size.
+
+mme:
+  freeDiameter: /etc/freeDiameter/mme.conf
+  s1ap:
+    server:
+      - address: 127.0.0.2
+  gtpc:
+    server:
+      - address: 127.0.0.2
+    client:
+      sgwc:
+        - address: 127.0.0.3
+      smf:
+        - address: 127.0.0.4
+  metrics:
+    server:
+      - address: 127.0.0.2
+        port: 9090
+  gummei:
+    - plmn_id:
+        mcc: 001
+        mnc: 01
+      mme_gid: 2
+      mme_code: 1
+  tai:
+    - plmn_id:
+        mcc: 001
+        mnc: 01
+      tac: 7
+  security:
+    integrity_order : [ EIA2, EIA1, EIA0 ]
+    ciphering_order : [ EEA0, EEA1, EEA2 ]
+  network_name:
+    full: Open5GS
+    short: Next
+  mme_name: open5gs-mme0
