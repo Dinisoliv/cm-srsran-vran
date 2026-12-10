@@ -54,7 +54,7 @@ if [ "$CORE" = open5gs ]; then
 fi
 
 # The UE lives in its own network namespace so its traffic must cross the radio link.
-ip netns list | grep -qw ue1 || sudo ip netns add ue1
+sudo ip netns list | grep -qw ue1 || sudo ip netns add ue1
 
 cd "$CONF"   # enb.conf refers to sib.conf, rr.conf and rb.conf by relative path
 start() {    # name, args...: run in background, line-buffered, detached from this shell
@@ -80,7 +80,7 @@ if [ "$CORE" = srsepc ]; then
   start epc srsepc epc.conf --hss.db_file="$RUN_DIR/user_db.csv"
   sleep 2
 fi
-STDIN_FILE="$RUN_DIR/enb.stdin" start enb srsenb enb.conf "${CORE_ARGS[@]}" "${ENB_RF[@]}" "${ENB_EXTRA[@]}"origin/main
+STDIN_FILE="$RUN_DIR/enb.stdin" start enb srsenb enb.conf "${CORE_ARGS[@]}" "${ENB_RF[@]}" "${ENB_EXTRA[@]}"
 sleep 4
 start ue srsue ue.conf "${UE_RF[@]}" "${UE_EXTRA[@]}"
 

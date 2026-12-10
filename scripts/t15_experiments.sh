@@ -41,7 +41,7 @@ fi
 selected=("$@")
 want() { [ ${#selected[@]} -eq 0 ] && return 0; local s; for s in "${selected[@]}"; do [ "$s" = "$1" ] && return 0; done; return 1; }
 
-export DURATION="${DURATION:-15}" REPS="${REPS:-2}" PING_COUNT="${PING_COUNT:-50}"
+export DURATION="${DURATION:-15}" REPS="${REPS:-2}" PING_COUNT="${PING_COUNT:-50}" TESTS="ping tcp"
 OUT_ROOT="$REPO_DIR/results/t15/$(date +%Y%m%d-%H%M%S)"
 
 # The whole set takes ~30 min: keep sudo's cached password alive so no run stops at a prompt.

@@ -60,7 +60,7 @@ grep -q "Connection to AMF on .* completed" "$RUN_DIR/gnb.out" || {
 # One srsUE per SIM, each in its own network namespace and with its own ZMQ ports (21x0, 22x0) and log.
 # The UEs share config/5g/ue.conf; the command line changes only what differs (srate and PRB for 10 MHz).
 for i in 1 2; do
-  ip netns list | grep -qw "ue$i" || sudo ip netns add "ue$i"
+  sudo ip netns list | grep -qw "ue$i" || sudo ip netns add "ue$i"
   mkdir -p "$RUN_DIR/ue$i"
   (cd "$RUN_DIR/ue$i" && start "ue$i" srsue "$CONF/ue.conf" \
     --rf.srate=11.52e6 \

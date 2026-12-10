@@ -38,7 +38,7 @@ rm -f "$RUN_DIR"/*.out
 # Open5GS creates ogstun with a 500-packet queue, which overflows during TCP downloads and causes
 # ~1000 retransmits per 20 s run (docs/5g_uplink_gain.md). Resets when ogstun is recreated.
 sudo ip link set ogstun txqueuelen "${OGSTUN_QLEN:-5000}"
-ip netns list | grep -qw ue1 || sudo ip netns add ue1
+sudo ip netns list | grep -qw ue1 || sudo ip netns add ue1
 
 cd "$CONF"
 start() {    # name, args...: run in background, line-buffered, detached from this shell
