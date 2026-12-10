@@ -126,6 +126,16 @@ Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our 
 
 [docs/5g_qos_cap.md](docs/5g_qos_cap.md) shows the AMBR in the NGAP capture and the results with and without the cap.
 
+### Web page and video from the core side (T20)
+
+```bash
+./scripts/web_service.sh start                          # 2.1 MB test page and a 30 s HLS video on port 8080
+SERVER_IP=10.45.0.1 ./scripts/measure_web.sh 5g         # page-load and video start-up time from the UE
+./scripts/web_service.sh stop
+```
+
+[docs/web_video.md](docs/web_video.md) has the results on 4G and 5G.
+
 ## Demo and quick test (T14)
 
 ```bash
