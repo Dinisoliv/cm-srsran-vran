@@ -32,6 +32,29 @@ The containers ([docker/compose.yaml](docker/compose.yaml)) use the host network
 
 [config/5g/](config/5g/) holds the Open5GS files we change (AMF and NRF: PLMN and TAC) and the subscriber, which is the same SIM as the 4G UE. Open5GS's own 4G core (MME, SGW, HSS, PCRF; config in `config/4g/mme.yaml`) runs too, but 4G only uses it with `CORE=open5gs` (below); by default 4G uses srsEPC. The core listens for the gNB on `127.0.0.5` (NGAP, AMF) and `127.0.0.7` (GTP-U, UPF); UEs get IPs from `10.45.0.0/16`, gateway `10.45.0.1`. Logs: `/var/log/open5gs/*.log`.
 
+### Fedora
+
+Open5GS and MongoDB have no Fedora packages, so the 5G core runs in Docker; srsRAN builds from source as on Ubuntu. Not yet tested end to end (Fedora 42).
+
+```bash
+sudo dnf install docker-compose               # the `docker compose` command (Fedora's Docker is moby-engine)
+sudo systemctl enable --now docker
+sudo usermod -aG docker $USER                 # then log out and back in: the scripts run docker without sudo
+
+./scripts/setup.sh                            # T1: the dnf branch
+./scripts/build_srsran4g.sh                   # T2
+./scripts/build_srsran_project.sh             # T3
+echo MONGO_TAG=7.0 > docker/.env             # Linux 6.19+ only (`uname -r`): MongoDB 8 will not start there
+./scripts/install_open5gs_docker.sh           # T4, instead of install_open5gs.sh
+./scripts/configure_open5gs_docker.sh         # T8, instead of configure_open5gs.sh
+```
+
+- SELinux stays enforcing: the `:z` on the mounts in [docker/compose.yaml](docker/compose.yaml) lets the containers read them.
+- srsRAN 4G builds with Fedora's mbedtls 3. The many `-Wtemplate-id-cdtor` warnings from GCC are harmless.
+- The libraries install to `/usr/local/lib64`, which Fedora's loader does not search; the build scripts add it in `/etc/ld.so.conf.d/usr-local-lib64.conf`. Without it: `srsenb: error while loading shared libraries: libsrsran_rf.so.0`.
+- S1AP and NGAP use SCTP. If the eNB or gNB cannot reach the core, check that the module loads (`sudo modprobe sctp`) and is not blacklisted in `/etc/modprobe.d/`.
+- If ping or iperf3 from the UE gets no answer, check firewalld (`sudo firewall-cmd --list-all`).
+
 ### macOS
 
 srsRAN needs Linux, so a Mac runs an Ubuntu 24.04 VM with [Lima](https://lima-vm.io). The repo is mounted inside the VM at the same path.

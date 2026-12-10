@@ -31,6 +31,10 @@ done
 cmake -S "$SRC" -B "$SRC/build" $SRSRAN_4G_CMAKE_FLAGS
 cmake --build "$SRC/build" -j"$(nproc)"
 sudo cmake --install "$SRC/build"
+# Fedora installs the libraries to /usr/local/lib64, which its loader does not search by default.
+if [ -d /usr/local/lib64 ] && ! grep -qsx /usr/local/lib64 /etc/ld.so.conf /etc/ld.so.conf.d/*.conf; then
+  echo /usr/local/lib64 | sudo tee /etc/ld.so.conf.d/usr-local-lib64.conf >/dev/null
+fi
 sudo ldconfig
 
 # Default configs go to ~/.config/srsran (existing files are kept).

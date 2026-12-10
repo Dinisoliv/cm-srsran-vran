@@ -36,6 +36,9 @@ mkdir -p "$OUT"
   echo "cpu_vendor=$(lscpu | sed -n 's/^Vendor ID: *//p' | head -1) cpu_model=$(lscpu | sed -n 's/^Model name: *//p' | head -1)"
   # systemd-detect-virt prints "none" and exits 1 on bare metal, so no "|| echo" fallback
   virt=$(systemd-detect-virt 2>/dev/null || true); echo "virt=${virt:-none}"
+  # The ZMQ radio is CPU-bound: a power-saving profile can halve the throughput.
+  profile=$(powerprofilesctl get 2>/dev/null || tuned-adm active 2>/dev/null | sed 's/.*: //' || true)
+  echo "power_profile=${profile:-unknown}"
   echo "repo_commit=$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
   grep -v '^#' "$REPO_DIR/config/versions.env"
 } > "$OUT/meta.txt"
