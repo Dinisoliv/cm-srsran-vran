@@ -171,7 +171,20 @@ Round trip per ping from the UE logs, split into the wait for the SR opportunity
 | 4 | 25.5 | 6.1 | 19.4 | 30.0 | 10.3 | 19.7 |
 | 5 | 19.8 | 0.5 | 19.3 | 37.4 | 17.7 | 19.7 |
 
-All in ms. **Every ping is ~19.5 ms plus the wait for the next SR opportunity**, which is anywhere from 0 to 20 ms. That explains the ping numbers of all the baselines: minimum ~19 ms, average ~30 ms, maximum ~40–45 ms, the same on 4G and 5G. The fixed 19.5 ms is the SR → grant → PUSCH → core → PDSCH chain, with 4 ms between steps, at the pace of the ZMQ radio. A shorter SR period should cut the average; this was not tested.
+All in ms. **Every ping is ~19.5 ms plus the wait for the next SR opportunity**, which is anywhere from 0 to 20 ms. That explains the ping numbers of all the baselines: minimum ~19 ms, average ~30 ms, maximum ~40–45 ms, the same on 4G and 5G. The fixed 19.5 ms is the SR → grant → PUSCH → core → PDSCH chain, with 4 ms between steps, at the pace of the ZMQ radio.
+
+### Check: a 5 ms SR period
+
+If this is right, a shorter SR period should lower the average and the maximum but not the minimum. We set it to 5 ms on both networks (4G: a copy of `rr.conf` with `period = 5`, passed with `ENB_ARGS="--enb_files.rr_config=..."`; 5G: `GNB_ARGS="cell_cfg pucch --sr_period_ms 5"`), and sent 100 pings at 0.2 s to the core-side server. The 20 ms rows are the T15 runs with the same cells (`results/t15/20261209-175506`, 4g_bw10 and 5g_bw20).
+
+| Ping (ms) | 4G, SR 20 ms | 4G, SR 5 ms | 5G, SR 20 ms | 5G, SR 5 ms |
+|---|---|---|---|---|
+| Min | 20.0 | 19.8 | 19.6 | 19.3 |
+| Avg | 30.0 | 23.3 | 30.0 | 24.5 |
+| Max | 41.0 | 37.2 | 40.3 | 67.4 |
+| Mdev | 6.5 | 2.6 | 6.1 | 5.7 |
+
+The model predicts 19.5 ms plus an average wait of half the period: 29.5 ms at 20 ms and 22 ms at 5 ms. The measured averages match within 1.5–2.5 ms; the minimum stays at ~19.5 ms and the spread shrinks on 4G. A few slower pings remain (the 5G maximum of 67 ms is a single outlier, which also raises its mdev). So the SR period is confirmed as the main cause of the ~30 ms ping, and the ~19.5 ms that remains is the floor of this setup. `config/` still uses 20 ms, so all other results use the default.
 
 ## 4G vs. 5G in these logs
 
