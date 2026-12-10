@@ -59,8 +59,11 @@ ip netns list | grep -qw ue1 || sudo ip netns add ue1
 cd "$CONF"   # enb.conf refers to sib.conf, rr.conf and rb.conf by relative path
 start() {    # name, args...: run in background, line-buffered, detached from this shell
   local name=$1; shift
-  sudo setsid nohup stdbuf -oL -eL "$@" > "$RUN_DIR/$name.out" 2>&1 < /dev/null &
+  sudo setsid nohup stdbuf -oL -eL "$@" > "$RUN_DIR/$name.out" 2>&1 < "${STDIN_FILE:-/dev/null}" &
 }
+# srsENB prints its per-UE metrics table (CQI, MCS, bitrate; 1 row per second) only after "t" on its
+# console. Feed it "t" so enb.out has the table, like the gNB's console (shown by demo.sh).
+printf 't\n' > "$RUN_DIR/enb.stdin"
 # VIA_GNURADIO=1: eNB and UE receive from GNU Radio (gnuradio/zmq_broker.grc, start it first)
 # instead of from each other. GNU Radio reads their tx ports 2000/2001 and serves 2101/2100.
 ENB_RF=() UE_RF=()
@@ -77,7 +80,7 @@ if [ "$CORE" = srsepc ]; then
   start epc srsepc epc.conf --hss.db_file="$RUN_DIR/user_db.csv"
   sleep 2
 fi
-start enb srsenb enb.conf "${CORE_ARGS[@]}" "${ENB_RF[@]}" "${ENB_EXTRA[@]}"
+STDIN_FILE="$RUN_DIR/enb.stdin" start enb srsenb enb.conf "${CORE_ARGS[@]}" "${ENB_RF[@]}" "${ENB_EXTRA[@]}"origin/main
 sleep 4
 start ue srsue ue.conf "${UE_RF[@]}" "${UE_EXTRA[@]}"
 
