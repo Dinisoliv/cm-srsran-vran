@@ -1,9 +1,11 @@
-# MongoDB and the Open5GS 5G core in containers: the Docker alternative to scripts/install_open5gs.sh,
+# MongoDB and the Open5GS core in containers: the Docker alternative to scripts/install_open5gs.sh,
 # for hosts with no Open5GS or MongoDB package (Ubuntu 26.04). Started by scripts/install_open5gs_docker.sh.
 #
 # Host networking, so the core keeps the native addresses: AMF 127.0.0.5 (NGAP), UPF 127.0.0.7 (GTP-U),
-# NRF 127.0.0.10, SCP 127.0.0.200, UEs on ogstun 10.45.0.0/16. Our AMF and NRF configs are mounted from
-# config/5g/; the other functions use the package defaults. Logs go to /var/log/open5gs on the host.
+# NRF 127.0.0.10, SCP 127.0.0.200, UEs on ogstun 10.45.0.0/16. The 4G functions (for CORE=open5gs
+# ./scripts/start_4g.sh) use MME 127.0.0.2 (S1AP), SGW-C 127.0.0.3, SGW-U 127.0.0.6, HSS 127.0.0.8, PCRF 127.0.0.9;
+# SMF and UPF act as the PGW. Our AMF and NRF configs are mounted from config/5g/ and the MME config from
+# config/4g/; the other functions use the package defaults. Logs go to /var/log/open5gs on the host.
 # Containers restart with Docker, like the native system services.
 name: open5gs
 
@@ -15,6 +17,7 @@ x-nf: &nf
   volumes:
     - ../config/5g/amf.yaml:/etc/open5gs/amf.yaml:ro
     - ../config/5g/nrf.yaml:/etc/open5gs/nrf.yaml:ro
+    - ../config/4g/mme.yaml:/etc/open5gs/mme.yaml:ro
     - /var/log/open5gs:/var/log/open5gs
   depends_on: [nrf]
 
@@ -75,6 +78,28 @@ services:
     <<: *nf
     container_name: open5gs-bsf
     command: ["open5gs-bsfd", "-c", "/etc/open5gs/bsf.yaml"]
+
+  # 4G (EPC) functions, for CORE=open5gs. They talk over GTP-C, PFCP, and Diameter, not through the NRF.
+  mme:
+    <<: *nf
+    container_name: open5gs-mme
+    command: ["open5gs-mmed", "-c", "/etc/open5gs/mme.yaml"]
+  sgwc:
+    <<: *nf
+    container_name: open5gs-sgwc
+    command: ["open5gs-sgwcd", "-c", "/etc/open5gs/sgwc.yaml"]
+  sgwu:
+    <<: *nf
+    container_name: open5gs-sgwu
+    command: ["open5gs-sgwud", "-c", "/etc/open5gs/sgwu.yaml"]
+  hss:
+    <<: *nf
+    container_name: open5gs-hss
+    command: ["open5gs-hssd", "-c", "/etc/open5gs/hss.yaml"]
+  pcrf:
+    <<: *nf
+    container_name: open5gs-pcrf
+    command: ["open5gs-pcrfd", "-c", "/etc/open5gs/pcrf.yaml"]
 
 volumes:
   mongodb-data:

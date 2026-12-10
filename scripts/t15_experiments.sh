@@ -62,7 +62,8 @@ for entry in "${RUNS[@]}"; do
   echo "=== $name ($gen, $bw MHz, max MCS $mcs)"
   if [ "$gen" = 4g ]; then
     report=/tmp/srsran-4g/enb_report.json; sudo rm -f "$report"
-    if ENB_ARGS="$ran_args --expert.report_json_enable=true --expert.report_json_filename=$report" UE_ARGS="$ue_args" \
+    # CORE=srsepc: T15's 4G runs are on srsEPC (SERVER_IP below), so an exported CORE must not change them.
+    if CORE=srsepc ENB_ARGS="$ran_args --expert.report_json_enable=true --expert.report_json_filename=$report" UE_ARGS="$ue_args" \
        "$REPO_DIR/scripts/start_4g.sh"; then
       sleep 3
       OUT="$out" SERVER_IP=172.16.0.1 "$REPO_DIR/scripts/measure.sh" "t15_$name" || echo "measure.sh failed for $name" >&2
