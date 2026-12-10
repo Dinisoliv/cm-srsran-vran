@@ -77,7 +77,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T18 | Extend `measure.sh`: UDP at a fixed rate (jitter, loss), CPU use, and a comparison of service types over UDP and TCP (for example a UDP voice or video stream against a TCP download) | Bash, iperf3 | T14 | New columns in `summary.csv` | Not started |
 | T19 | 4G on the Open5GS core instead of srsEPC | Open5GS (MME, SGW, HSS), srsENB | T4, T6 | `config/4g/` for Open5GS, 4G baseline on that core | Not started |
 | T20 | Web page and video service on the core side; page-load and video start-up time on 4G and 5G | Python http.server or nginx, ffmpeg | T10 | Results and a demo service | Not started |
-| T21 | QoS cap: subscriber AMBR in Open5GS, for example 10 Mbps (check it is enforced; otherwise `tc` on `ogstun`) | Open5GS, MongoDB | T8 | iperf3 with and without the cap | Not started |
+| T21 | QoS cap: subscriber AMBR in Open5GS, for example 10 Mbps (check it is enforced; otherwise `tc` on `ogstun`) | Open5GS, MongoDB | T8 | iperf3 with and without the cap | Done (`docs/5g_qos_cap.md`: AMBR is signalled but not enforced; `tc` on `ogstun` enforces it) |
 | T22 | CU/DU split: `srscu` and `srsdu` connected over F1 | srsRAN Project | T9 | Config, F1AP capture, baseline vs. the single gNB | Not started |
 | T23 | Failure lab: wrong K, OPc, IMSI, or PLMN | Open5GS, Wireshark | T11, T12 | Reject messages, captured and labelled | Not started |
 | T24 | 4G gain sweep (UE `tx_gain`, eNB `tx_gain`/`rx_gain`) | srsRAN 4G, iperf3, Bash | T7 | Sweep results, gains fixed in `config/4g/`, a note in `docs/` | Done (`docs/4g_gain_sweep.md`: gains have no effect on 4G) |
