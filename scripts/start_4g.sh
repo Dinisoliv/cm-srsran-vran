@@ -80,7 +80,7 @@ if [ "$CORE" = srsepc ]; then
   start epc srsepc epc.conf --hss.db_file="$RUN_DIR/user_db.csv"
   sleep 2
 fi
-STDIN_FILE="$RUN_DIR/enb.stdin" start enb srsenb enb.conf "${CORE_ARGS[@]}" "${ENB_RF[@]}" "${ENB_EXTRA[@]}"origin/main
+STDIN_FILE="$RUN_DIR/enb.stdin" start enb srsenb enb.conf "${CORE_ARGS[@]}" "${ENB_RF[@]}" "${ENB_EXTRA[@]}"
 sleep 4
 start ue srsue ue.conf "${UE_RF[@]}" "${UE_EXTRA[@]}"
 
