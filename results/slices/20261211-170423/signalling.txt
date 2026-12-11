@@ -1,0 +1,21 @@
+Frame 26: 145 bytes on wire (1160 bits), 145 bytes captured (1160 bits)
+RAN-UE-NGAP-ID: 0
+PDU address information: 10.46.0.2
+DNN: iot
+sST: 03
+sD: 000001
+pDUSessionAggregateMaximumBitRateDL: 5000000bits/s
+pDUSessionAggregateMaximumBitRateUL: 5000000bits/s
+fiveQI: 7
+Frame 28: 146 bytes on wire (1168 bits), 146 bytes captured (1168 bits)
+RAN-UE-NGAP-ID: 1
+PDU address information: 10.45.0.2
+DNN: internet
+sST: 01
+pDUSessionAggregateMaximumBitRateDL: 1000000000bits/s
+pDUSessionAggregateMaximumBitRateUL: 1000000000bits/s
+fiveQI: 9
+Frame 29: 40 bytes on wire (320 bits), 40 bytes captured (320 bits)
+RAN-UE-NGAP-ID: 0
+Frame 31: 40 bytes on wire (320 bits), 40 bytes captured (320 bits)
+RAN-UE-NGAP-ID: 1

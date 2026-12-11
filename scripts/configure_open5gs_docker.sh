@@ -17,15 +17,21 @@ sleep 1
 
 # Subscriber document as written by Open5GS's open5gs-dbctl 2.8.0 ("add"), upserted by IMSI.
 # Keep in step with configure_open5gs.sh.
-ALL_IMSIS="$IMSI ${EXTRA_IMSIS:-}"
+ALL_IMSIS="$IMSI ${EXTRA_IMSIS:-} $SLICE2_IMSI"
 for IMSI in $ALL_IMSIS; do
   docker exec open5gs-mongodb mongosh --quiet mongodb://localhost/open5gs --eval "
-  const doc = {
-    schema_version: NumberInt(1), imsi: '$IMSI', msisdn: [], imeisv: [], mme_host: [], mm_realm: [], purge_flag: [],
-    slice: [{ sst: NumberInt($SST), default_indicator: true, _id: new ObjectId(), session: [{
+  const slice1 = { sst: NumberInt($SST), default_indicator: true, _id: new ObjectId(), session: [{
       name: '$APN', type: NumberInt(3), _id: new ObjectId(), pcc_rule: [],
       qos: { index: NumberInt(9), arp: { priority_level: NumberInt(8), pre_emption_capability: NumberInt(1), pre_emption_vulnerability: NumberInt(2) } },
-      ambr: { downlink: { value: NumberInt(1000000000), unit: NumberInt(0) }, uplink: { value: NumberInt(1000000000), unit: NumberInt(0) } } }] }],
+      ambr: { downlink: { value: NumberInt(1000000000), unit: NumberInt(0) }, uplink: { value: NumberInt(1000000000), unit: NumberInt(0) } } }] };
+  // T26: the slice-2 SIM has only slice 2, with a smaller AMBR and another 5QI.
+  const slice2 = { sst: NumberInt($SLICE2_SST), sd: '$SLICE2_SD', default_indicator: true, _id: new ObjectId(), session: [{
+      name: '$SLICE2_APN', type: NumberInt(3), _id: new ObjectId(), pcc_rule: [],
+      qos: { index: NumberInt($SLICE2_5QI), arp: { priority_level: NumberInt(8), pre_emption_capability: NumberInt(1), pre_emption_vulnerability: NumberInt(2) } },
+      ambr: { downlink: { value: NumberInt($((SLICE2_AMBR_MBPS * 1000000))), unit: NumberInt(0) }, uplink: { value: NumberInt($((SLICE2_AMBR_MBPS * 1000000))), unit: NumberInt(0) } } }] };
+  const doc = {
+    schema_version: NumberInt(1), imsi: '$IMSI', msisdn: [], imeisv: [], mme_host: [], mm_realm: [], purge_flag: [],
+    slice: ['$IMSI' === '$SLICE2_IMSI' ? slice2 : slice1],
     security: { k: '$K', op: null, opc: '$OPC', amf: '8000' },
     ambr: { downlink: { value: NumberInt(1000000000), unit: NumberInt(0) }, uplink: { value: NumberInt(1000000000), unit: NumberInt(0) } },
     access_restriction_data: 32, network_access_mode: 0, subscriber_status: 0, operator_determined_barring: 0,
