@@ -136,6 +136,14 @@ SERVER_IP=10.45.0.1 ./scripts/measure_web.sh 5g         # page-load and video st
 
 [docs/web_video.md](docs/web_video.md) has the results on 4G and 5G.
 
+### Edge vs. cloud (T25)
+
+```bash
+SERVER_IP=10.45.0.1 ./scripts/edge_cloud.sh 5g      # T20's page and video with +0, 10, 25, 50, 100 ms of delay
+```
+
+[docs/edge_cloud.md](docs/edge_cloud.md): page load goes from 0.52 s (edge) to 2.92 s (+100 ms).
+
 ## Demo and quick test (T14)
 
 ```bash
