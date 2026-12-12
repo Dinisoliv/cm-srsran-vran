@@ -81,6 +81,10 @@ install_core() {
     git clone --depth 1 --recurse-submodules --shallow-submodules --branch "$FREE5GC_TAG" \
       https://github.com/free5gc/free5gc.git "$FREE5GC_SRC"
   fi
+  # free5gc_upf_gtp5g_0_10_3.patch: go-upf v4.3.0 refuses gtp5g 0.10.3 (it accepts < 0.10.3), but 0.10.2 does not
+  # build on kernel 6.18+. 0.10.3 keeps the same netlink interface, so the patch widens the range to < 0.10.4.
+  p="$REPO_DIR/config/patches/free5gc_upf_gtp5g_0_10_3.patch"
+  git -C "$FREE5GC_SRC/NFs/upf" apply --reverse --check "$p" 2>/dev/null || git -C "$FREE5GC_SRC/NFs/upf" apply "$p"
   # All NFs, and the webconsole backend only: its REST API adds subscribers (configure_free5gc.sh).
   # The frontend needs Node and yarn and is not used here.
   make -C "$FREE5GC_SRC" nfs webconsole/bin/webconsole

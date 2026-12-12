@@ -1,0 +1,13 @@
+diff --git a/internal/forwarder/gtp5g.go b/internal/forwarder/gtp5g.go
+index 29287db..b8afc47 100644
+--- a/internal/forwarder/gtp5g.go
++++ b/internal/forwarder/gtp5g.go
+@@ -27,7 +27,7 @@ import (
+ 
+ const (
+ 	expectedMinGtp5gVersion string = "0.9.3"
+-	expectedMaxGtp5gVersion string = "0.10.3"
++	expectedMaxGtp5gVersion string = "0.10.4" // cm-srsran-vran T29: 0.10.3 only adds fixes and kernel 6.18+ support
+ )
+ 
+ type Gtp5g struct {

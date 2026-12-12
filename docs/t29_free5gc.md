@@ -1,117 +1,103 @@
-# free5GC as a second 5G core (T29): plan
+# free5GC as a second 5G core (T29)
 
-Status: **in progress.** This file becomes the T29 write-up when the work is done.
+The same gNB, srsUE and SIM, with free5GC (Go, kernel UPF) instead of Open5GS (C, user-space UPF). The two cores give the same ping, TCP and UDP results. free5GC needs more signalling and is slower to register a UE. The voice jitter next to a TCP download is the same on both cores, which shows that it does not come from the `ogstun` queue, as [T18](t18_udp_cpu_services.md) had guessed.
 
-## Progress (12/12)
-
-- **Step 0, gtp5g:** v0.10.3 does not build on kernel 6.19 as released. Kernel 6.19 changed `proto_ops->connect()` to take `struct sockaddr_unsized *`, but gtp5g only switches to it from 7.0. `config/patches/gtp5g_kernel_6_19.patch` moves the version check to 6.19, after which the module builds and is signed. The kernel refuses it (`Key was rejected by service`) until the MOK key is enrolled, and enrolment needs a reboot at the console. **Next: reboot, enrol the key, then `./scripts/install_free5gc.sh gtp5g`.**
-- **Step 1:** done. free5GC v4.3.0, Go 1.26.12 in `/usr/local/go`, all NFs and the webconsole backend in `~/free5gc/bin`.
-- **Steps 2–3:** done. `config/free5gc/`, `start_free5gc.sh` / `stop_free5gc.sh` (they stop and restart the Open5GS containers but keep its MongoDB), `configure_free5gc.sh` (6 SIMs through the webconsole API).
-- **Step 4, control plane only (no UPF yet):** checkpoints 1 and 2 pass. NG Setup with the AMF at 127.0.0.18 succeeds through a gNB command-line override (`cu_cp amf --addr`), so `gnb.yaml` is unchanged. Registration of IMSI 001010123456780 completes (5G-AKA, Security Mode, Registration Accept/Complete) with slice SST 1 and no SD. The PDU session fails in the SMF (`UE IP pool exhausted`) because no UPF is associated, as expected before gtp5g loads.
-
-Goal: run the same gNB, srsUE and SIM against free5GC instead of Open5GS, and compare the two cores. Deliverables: a registration capture and a `measure.sh` run on each core, and the comparison notes in this file.
-
-## Timing and blockers
-
-- **Timing.** The pitch is on 16/17 Dec and the critical path (T30 → T31 → T32) has not started. T29 is a stretch task: give it one person for about one day, with two go/no-go checks (steps 0 and 4). If a check fails, stop and write up why. That still counts as comparison notes.
-- **Blocker 1: free5GC's UPF needs the `gtp5g` kernel module**, also in Docker (free5gc-compose). On the reference PC (Fedora 42, kernel 6.19.14):
-  - Secure Boot is on, so the module must be signed with a MOK key (`mokutil --import`, then a reboot to enrol the key).
-  - `kernel-devel` for the running kernel is not installed.
-  - gtp5g must build on kernel 6.19: check the newest release.
-- **Blocker 2: Go is not installed.** free5GC is built from source with Go.
-
-## Choice: native build, not Docker
-
-free5gc-compose still needs gtp5g on the host. It also puts the core on a bridge network, which complicates routing to the UE and to the iperf3 server. A native build needs only a Go tarball and `make`, and works the same way on Fedora and Ubuntu. This fits the "bare metal first" rule in [PROJECT_PLAN.md](../PROJECT_PLAN.md).
-
-## Steps
-
-### 0. Go/no-go check (about 30 min)
-
-- Install `kernel-devel` and `gcc`.
-- Build gtp5g at the version that free5GC's release notes require.
-- Sign the module, enrol the MOK key, reboot, and run `modprobe gtp5g`.
-- **If the module does not load, stop T29** and record the reason here.
-
-### 1. `scripts/install_free5gc.sh` (about 2 h)
-
-- Pin `FREE5GC_TAG`, `GTP5G_TAG` and `GO_VERSION` in `config/versions.env`.
-- Install Go from the official tarball into `/usr/local/go`.
-- Clone free5GC with its submodules at the tag and run `make` (all NFs and the webconsole backend).
-- Build and install gtp5g, with a module-signing step for Secure Boot PCs.
-- Reuse the MongoDB that already runs on `127.0.0.1:27017`. free5GC uses its own `free5gc` database, so the Open5GS data stays untouched.
-
-### 2. `config/free5gc/` and start/stop scripts (about 2 h)
-
-Change free5GC's config so that `config/5g/gnb.yaml` and `config/5g/ue.conf` stay as they are:
-
-| Setting | free5GC default | Our value |
-|---|---|---|
-| PLMN | 208/93 | 001/01 (AMF, SMF, AUSF, NSSF, NRF) |
-| TAC | 1 | `000007` |
-| Slice | SST 1, SD 010203 | SST 1 with no SD, as the gNB sends it |
-| DNN | internet | internet |
-| AMF NGAP | 127.0.0.18:38412 | unchanged |
-| UPF N3 | 127.0.0.8 | unchanged |
-| UE pool | 10.60.0.0/16 | 10.60.0.0/16 |
-
-- **Server address on the core side.** free5GC has no `ogstun` with an address. Put the iperf3 server address on a dummy interface (for example `10.60.255.254`), and check that the SMF never gives that address to a UE.
-- **`start_free5gc.sh` / `stop_free5gc.sh`:**
-  - Start the NFs in order: NRF first, UPF before SMF.
-  - Stop Open5GS while free5GC runs (`docker compose stop`, or the systemd units). Most addresses and ports do not clash (free5GC SBI on port 8000, Open5GS on 7777), but GTP-U and PFCP binds overlap, and a second core would skew the CPU numbers.
-  - Remove the dummy interface on stop.
-
-### 3. Subscriber (about 1 h)
-
-- `scripts/configure_free5gc.sh` adds the IMSI, K and OPc from `config/5g/subscriber.env` through the webconsole REST API (log in, then `POST /api/subscriber/...`).
-- Fallback: write the MongoDB collections directly (authenticationSubscription, amData, smData, smfSelection, policy data).
-
-### 4. Connect the RAN (about 2 h, second go/no-go check)
-
-- Add `CORE=free5gc` to `start_5g.sh`, as `CORE=open5gs` works in `start_4g.sh`:
-  - skip the Open5GS check and check free5GC instead;
-  - point the AMF at `127.0.0.18`, through a second `-c` override file if the gNB accepts more than one, otherwise through a small `config/5g/gnb_free5gc.yaml`;
-  - skip the `ogstun` queue step.
-- Checkpoints, in order:
-  1. NG Setup succeeds (`Connection to AMF ... completed`);
-  2. registration succeeds;
-  3. `PDU Session Establishment successful`;
-  4. `ping 10.60.255.254` works from the `ue1` netns.
-- **Risk:** srsUE (23.11) and free5GC may disagree on NSSAI or security settings. If registration fails, keep the capture of the reject and write it up here, as in T23.
-
-### 5. Measurements (about 1 h)
-
-Run both cores on the reference PC in the same session:
+## Running it
 
 ```bash
-CORE=free5gc ./scripts/start_5g.sh && SERVER_IP=10.60.255.254 ./scripts/measure.sh 5g_free5gc
-./scripts/start_5g.sh && SERVER_IP=10.45.0.1 ./scripts/measure.sh 5g
+./scripts/install_free5gc.sh             # once: gtp5g (kernel module), Go, free5GC v4.3.0; see "Install" below
+./scripts/start_free5gc.sh               # stops Open5GS (keeps its MongoDB), starts the free5GC NFs
+./scripts/configure_free5gc.sh           # once: the 6 SIMs of config/5g/subscriber.env, via the webconsole API
+CORE=free5gc ./scripts/start_5g.sh       # prints "PDU Session Establishment successful. IP: 10.60.0.1"
+sudo ip netns exec ue1 ping 10.60.255.254
+CORE=free5gc ./scripts/measure.sh 5g_free5gc
+./scripts/stop_5g.sh && ./scripts/stop_free5gc.sh   # starts Open5GS again
 ```
 
-- Add free5GC's process names to `CPU_PROCS` in `measure.sh` (`upf`, `amf`, `smf`).
-- Capture `/tmp/gnb_ngap.pcap`, and `lo` on port 8000: free5GC's SBI is plain HTTP/2 by default, so Wireshark shows the calls between NFs.
+`config/5g/` stays the same. `start_5g.sh` with `CORE=free5gc` points the gNB at free5GC's AMF (`cu_cp amf --addr 127.0.0.18`) and skips the `ogstun` queue step. [`config/free5gc/README.md`](../config/free5gc/README.md) lists what changed from upstream's config: PLMN 001/01, TAC 7, SST 1 with no SD, one UE pool `10.60.0.0/16`. free5GC has no `ogstun` with an address, so `start_free5gc.sh` puts the iperf3/ping server `10.60.255.254` on a dummy interface (`f5gc-srv`) inside the UE pool. Logs: `/tmp/free5gc/<nf>.log`.
 
-### 6. Write-up (about 1–2 h)
+## Install: two version problems on kernel 6.19
 
-Replace this plan with the results, in the style of [4g_open5gs.md](4g_open5gs.md), and mark T29 done in PROJECT_PLAN.md.
+The UPF forwards packets in the kernel, through the out-of-tree `gtp5g` module. On the reference PC (Fedora 42, kernel 6.19.14, Secure Boot on) this took three fixes:
 
-## What to compare
+1. **gtp5g v0.10.3 does not build on 6.19.** Kernel 6.19 changed `proto_ops->connect()` to take `struct sockaddr_unsized *`, but gtp5g only switches to it from 7.0. [`config/patches/gtp5g_kernel_6_19.patch`](../config/patches/gtp5g_kernel_6_19.patch) moves the check to 6.19.
+2. **Secure Boot rejects unsigned modules** (`Key was rejected by service`). `install_free5gc.sh gtp5g` signs the module with its own key (`/var/lib/gtp5g-mok/`) and queues the key with `mokutil --import`. It then asks for a one-time password and a reboot, and the key is enrolled at the blue MOK Manager screen. This is needed once per PC.
+3. **free5GC v4.3.0's UPF refuses gtp5g 0.10.3:** `version mismatch: gtp5g version(0.10.3) should be 0.9.3 <= version < 0.10.3`. 0.10.2 is no way out, because it lacks the kernel 6.18+ fixes that 0.10.3 adds (`inet_dscp.h`, `dev->lltx`). 0.10.3 talks to the UPF over the same netlink interface as 0.10.2 (its changes are bug fixes and kernel support). So [`config/patches/free5gc_upf_gtp5g_0_10_3.patch`](../config/patches/free5gc_upf_gtp5g_0_10_3.patch) raises the UPF's limit to `< 0.10.4`, and `install_free5gc.sh core` applies it.
 
-| Aspect | Open5GS | free5GC | Why it matters |
-|---|---|---|---|
-| Language and setup | C; PPA or Docker | Go; build from source plus a kernel module | effort, portability |
-| UPF data plane | user space, TUN (`ogstun`) | kernel (`gtp5g`) | CPU, latency |
-| Registration | NGAP/NAS + SBI | same procedures; compare message count and time to PDU session | standards conformance |
-| Ping, TCP DL/UL | existing baseline | new run | does the core matter? (T19: not for 4G) |
-| UDP+TCP mix jitter | 28.6 ms voice jitter ([T18](t18_udp_cpu_services.md)) | new run | tests T18's bufferbloat explanation: gtp5g has no 5000-packet `ogstun` queue |
-| CPU | UPF 2–6% of a core | UPF work is kernel time: compare totals | where the work happens |
+On an Ubuntu 24.04 PC (kernel 6.8, no Secure Boot) none of this should be needed, but that was not tested.
 
-The mix-jitter row is the most interesting result for the pitch. It tests T18's explanation of 5G's high voice jitter, which T18 did not check.
+**Native, not Docker:** free5gc-compose still needs gtp5g on the host, and it puts the core on a bridge network. The native build needs only Go and `make`.
 
-## Deliverables
+## Registration
 
-- `scripts/install_free5gc.sh`, `configure_free5gc.sh`, `start_free5gc.sh`, `stop_free5gc.sh`
-- `config/free5gc/` and the new pins in `config/versions.env`
-- `CORE=free5gc` in `start_5g.sh`, and the new process names in `measure.sh`
-- `results/5g_free5gc/<timestamp>/`
-- This file, with the results
+Capture: [`captures/5g/registration_free5gc_ngap_sbi_pfcp.pcap`](../captures/5g/registration_free5gc_ngap_sbi_pfcp.pcap) (`tcpdump -i lo 'sctp or tcp port 8000 or udp port 8805'`). free5GC's SBI is plain HTTP/2 on port 8000, so open it with *Decode As → TCP port 8000 → HTTP2*. The Open5GS capture is from T12 ([5g_registration.md](5g_registration.md)).
+
+The NAS and NGAP procedures are the same: 5G-AKA, Security Mode, Initial Context Setup, then the PDU session. srsUE and free5GC agreed on everything (NSSAI, security algorithms) on the first try, once the slice had no SD. The difference is inside the core:
+
+| From InitialUEMessage to PDUSessionResourceSetupResponse | Open5GS 2.8.0 | free5GC v4.3.0 |
+|---|---|---|
+| Time | 323 ms | 465 ms |
+| NGAP messages | 13 | 15 |
+| SBI requests | 46 | 71 |
+| … service operations (UDM, UDR, AUSF, PCF, SMF, …) | 25 | 34 |
+| … relayed through the SCP (indirect communication) | 21 | 0 |
+| … NRF discovery | 0 (done by the SCP) | 17 |
+| … OAuth2 token requests to the NRF | 0 | 20 |
+| PFCP messages | 2 | 2 |
+
+Time the core takes to answer the UE, between NAS messages:
+
+| Step | Open5GS | free5GC |
+|---|---|---|
+| Registration request → Authentication request | 5.8 ms | 32.0 ms |
+| Authentication response → Security mode command | 9.1 ms | 6.2 ms |
+| Security mode complete → InitialContextSetupRequest | 12.8 ms | 48.7 ms |
+| PDU session request → PDUSessionResourceSetupRequest | 10.9 ms | 74.8 ms |
+| **Total in the core** | **38.6 ms** | **161.7 ms** |
+
+The ~140 ms difference is almost all inside the core. The radio steps (UE answers, RRC) take the same time with both cores. free5GC's NFs talk to each other directly, and each one first asks the NRF where the next NF is and then fetches an OAuth2 token for it. Each of the 20 token requests takes 2–4 ms. Open5GS sends every request to its SCP, which does the discovery itself and uses no OAuth2. free5GC also calls services that Open5GS skips in this setup: NSSF for slice selection, CHF for charging, and the PCF's `influenceData` subscription.
+
+Caveats: the free5GC capture is of the first UE after the core started, so the NFs had nothing cached yet. A second registration was not captured. The two captures were taken on different days (9 and 12 Dec) on the same PC.
+
+## Measurements
+
+`measure.sh` (ping, TCP, fixed-rate UDP, the UDP+TCP mix, CPU), both cores on 12 Dec, one after the other, on the reference PC (i7-12700H, Fedora 42, kernel 6.19, no VM, power profile `throughput-performance`). 20 MHz cell, `config/5g` unchanged. Runs: Open5GS [`results/5g/20261212-172429`](../results/5g/20261212-172429/summary.csv), free5GC [`results/5g_free5gc/20261212-173522`](../results/5g_free5gc/20261212-173522/summary.csv).
+
+| | Open5GS | free5GC |
+|---|---|---|
+| Ping avg (min–max), loss | 29.4 ms (18.3–39.8), 0% | 28.2 ms (17.9–38.5), 0% |
+| TCP downlink, mean (runs) | 53.37 Mbps (52.79, 53.68, 53.63) | 53.60 Mbps (53.90, 53.63, 53.27) |
+| TCP uplink, mean (runs) | 66.95 Mbps (67.35, 67.01, 66.48) | 66.98 Mbps (67.17, 66.82, 66.96) |
+| TCP retransmits per run, DL / UL | 46 / 17 | 114 / 18 |
+| UDP DL 5/15/30M: jitter, loss | 0.46 / 0.52 / 0.54 ms, 0% | 0.45 / 0.50 / 0.53 ms, 0% |
+| UDP UL 5/15/30M: jitter, loss | 3.35 / 1.21 / 0.60 ms, 0% | 3.22 / 1.36 / 0.60 ms, 0% |
+| Voice alone → next to TCP: jitter (runs) | 0.38 → **27.8 ms** (28.2, 27.9, 27.4) | 0.31 → **33.8 ms** (27.3, 46.2, 28.0) |
+| Video 5M alone → next to TCP: jitter (runs) | 0.54 → 4.5 ms (2.1, 9.4, 2.1) | 0.54 → 15.3 ms (27.1, 7.1, 11.8) |
+| UPF CPU, TCP tests (% of one core) | `open5gs-upfd` 5.4% | `upf` 0.5% (control only) |
+| Whole machine CPU, TCP / UDP / mix | 19.9 / 13.2 / 16.9% | 18.1 / 14.3 / 15.3% |
+
+### What it means
+
+- **The user plane is the same.** Ping, TCP and UDP agree within the spread of the runs. As with 4G in [T19](4g_open5gs.md), the radio link (ZMQ, srsUE, gNB) sets the numbers, not the core. 5G results taken on Open5GS stay valid.
+- **TCP retransmits** differ from run to run on both cores (0 to 181 per run) and do not change the throughput. They are not a core difference on this evidence.
+- **The jitter next to TCP does not come from `ogstun`.** T18 found 28.6 ms voice jitter next to a TCP download on 5G and guessed that the 5000-packet `ogstun` queue was the reason (bufferbloat). free5GC has no such queue: its `upfgtp` device is `qdisc noqueue`, and gtp5g sends packets straight into the GTP tunnel. Yet the voice jitter is the same: 27.3 and 28.0 ms in two of three runs, against 27.4–28.2 ms on Open5GS. The third run was even higher, at 46.2 ms. So the TCP download must build its queue past the core, most likely in the gNB's RLC buffer for the UE, as T18 also suggested. Video jitter next to TCP varies a lot from run to run on both cores (2–27 ms), so the higher free5GC mean is not a clear difference. This finding matters for the pitch, because it changes T18's explanation. The next thing to check is the gNB's RLC queue (its size, or the gNB's buffer metrics).
+- **CPU:** free5GC's `upf` process uses almost no CPU, because the forwarding happens in the kernel, in softirq time that no process is charged for. The machine total therefore compares fairly: it is 1–2 points lower with free5GC in TCP and mix and about 1 point higher in UDP. That is within run-to-run spread, and small next to the gNB and srsUE (150–180% of a core each). The core's share of the CPU does not matter in this setup.
+- **Control plane:** free5GC is a closer reading of the 3GPP service-based architecture (direct NF-to-NF calls, NRF discovery, OAuth2), and pays for it with about 4× the time in the core per registration (160 vs 40 ms). With one UE that is invisible to a user, but it would add up with many UEs registering at once. That was not tested.
+
+### Power profile
+
+The first free5GC run ([`results/5g_free5gc/20261212-171225`](../results/5g_free5gc/20261212-171225/summary.csv)) ran in `powersave`, because the reboot for the MOK key had reset the profile. Its TCP downlink was 31.6 Mbps (26.7–35.2) and its uplink 46.3 Mbps. It is not used above. This is the effect that `measure.sh` warns about: the ZMQ radio is CPU-bound. After a reboot, check `tuned-adm active` (or `powerprofilesctl get`) before measuring; `meta.txt` records it.
+
+## Comparison
+
+| Aspect | Open5GS | free5GC |
+|---|---|---|
+| Language, install | C; PPA packages or Docker, minutes | Go; build from source (~5 min) plus an out-of-tree kernel module (signing and a reboot on Secure Boot PCs; two version patches on kernel 6.19) |
+| UPF data plane | user space, TUN (`ogstun`, a queue we set to 5000) | kernel (`gtp5g`, `upfgtp`, no queue) |
+| SBI | through the SCP, no OAuth2 | direct, NRF discovery and an OAuth2 token per NF pair |
+| Registration to PDU session | 323 ms, 38.6 ms of it in the core | 465 ms, 161.7 ms of it in the core |
+| Ping, TCP, UDP | baseline | same |
+| Voice jitter next to TCP | 27.8 ms | 33.8 ms (27–28 ms in 2 of 3 runs) |
+| UPF CPU | 2–6% of a core | ~0.5% (forwarding is kernel time) |
+
+As with all results here, these are numbers for this setup (one UE, ZMQ radio), not for the two cores in general.
