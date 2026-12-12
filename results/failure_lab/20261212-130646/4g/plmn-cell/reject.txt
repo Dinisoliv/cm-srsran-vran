@@ -1,0 +1,3 @@
+    25      2.590  S1SetupRequest
+    27      2.590  S1SetupFailure [Misc-cause=unknown-PLMN]
+Result: S1SetupFailure (unknown-PLMN)

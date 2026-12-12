@@ -1,0 +1,28 @@
+===== amf
+12/12 13:07:52.877: [amf] INFO: gNB-N2 accepted[127.0.0.1]:37557 in ng-path module (../src/amf/ngap-sctp.c:113)
+12/12 13:07:52.877: [amf] INFO: gNB-N2 accepted[127.0.0.1] in master_sm module (../src/amf/amf-sm.c:818)
+12/12 13:07:52.887: [amf] INFO: [Added] Number of gNBs is now 1 (../src/amf/context.c:1277)
+12/12 13:07:52.887: [amf] INFO: gNB-N2[127.0.0.1] max_num_of_ostreams : 30 (../src/amf/amf-sm.c:865)
+12/12 13:07:54.604: [amf] INFO: InitialUEMessage (../src/amf/ngap-handler.c:668)
+12/12 13:07:54.604: [amf] INFO: [Added] Number of gNB-UEs is now 1 (../src/amf/context.c:2932)
+12/12 13:07:54.604: [amf] INFO:     RAN_UE_NGAP_ID[0] AMF_UE_NGAP_ID[9] TAC[7] CellID[0x66c000] (../src/amf/ngap-handler.c:878)
+12/12 13:07:54.604: [amf] INFO: [suci-0-001-01-0000-0-0-0123456780] Unknown UE by SUCI (../src/amf/context.c:1934)
+12/12 13:07:54.604: [amf] INFO: [Added] Number of AMF-UEs is now 1 (../src/amf/context.c:1699)
+12/12 13:07:54.604: [gmm] INFO: Registration request (../src/amf/gmm-sm.c:1678)
+12/12 13:07:54.604: [gmm] INFO: [suci-0-001-01-0000-0-0-0123456780]    SUCI (../src/amf/gmm-handler.c:186)
+12/12 13:07:54.604: [sbi] INFO: [bd6811ae-f626-41f1-afc7-c9541464534b] Setup NF Instance [type:AUSF] (../lib/sbi/path.c:349)
+12/12 13:07:54.612: [amf] INFO: Setup NF EndPoint(addr) [127.0.0.11:7777] (../src/amf/nausf-handler.c:130)
+12/12 13:07:54.649: [gmm] WARNING: [suci-0-001-01-0000-0-0-0123456780] Authentication failure [20] (../src/amf/gmm-sm.c:2153)
+12/12 13:07:54.649: [gmm] WARNING: Authentication failure(MAC failure) (../src/amf/gmm-sm.c:2163)
+12/12 13:07:54.649: [amf] WARNING: [suci-0-001-01-0000-0-0-0123456780] Authentication reject (../src/amf/nas-path.c:531)
+12/12 13:07:54.649: [gmm] WARNING: [(null)] Failure in transaction; no context restoration. (../src/amf/gmm-sm.c:2216)
+12/12 13:07:54.810: [amf] INFO: UE Context Release [Action:3] (../src/amf/ngap-handler.c:1961)
+12/12 13:07:54.810: [amf] INFO:     RAN_UE_NGAP_ID[0] AMF_UE_NGAP_ID[9] (../src/amf/ngap-handler.c:1962)
+12/12 13:07:54.810: [amf] INFO:     SUCI[suci-0-001-01-0000-0-0-0123456780] (../src/amf/ngap-handler.c:1966)
+12/12 13:07:54.810: [amf] INFO: [Removed] Number of gNB-UEs is now 0 (../src/amf/context.c:2939)
+12/12 13:07:54.810: [amf] INFO: [Removed] Number of AMF-UEs is now 0 (../src/amf/context.c:1799)
+12/12 13:08:27.986: [amf] INFO: gNB-N2[127.0.0.1] connection refused!!! (../src/amf/amf-sm.c:878)
+12/12 13:08:27.987: [amf] INFO: [Removed] Number of gNBs is now 0 (../src/amf/context.c:1305)
+===== ausf
+===== udm
+===== udr

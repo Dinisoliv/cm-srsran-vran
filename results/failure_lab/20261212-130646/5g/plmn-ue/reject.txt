@@ -1,0 +1,7 @@
+    21      2.400  NGSetupRequest
+    23      2.416  NGSetupResponse
+    33      4.177  InitialUEMessage, Registration request [RRCEstablishmentCause=mo-Signalling]
+    68      4.181  DownlinkNASTransport, Registration reject (Semantically incorrect message) [cause #95]
+    69      4.181  UEContextReleaseCommand [Cause: Nas=normal-release]
+    71      4.343  UEContextReleaseComplete
+Result: Registration reject (cause #95 Semantically incorrect message)

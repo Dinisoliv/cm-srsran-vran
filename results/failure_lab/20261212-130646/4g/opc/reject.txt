@@ -1,0 +1,13 @@
+    13      1.883  S1SetupRequest
+    15      1.883  S1SetupResponse
+   179     17.655  InitialUEMessage, Attach request, PDN connectivity request
+   180     17.655  DownlinkNASTransport, Identity request
+   181     17.677  UplinkNASTransport, Identity response
+   182     17.678  3GPP-Authentication-Information Request
+   194     17.683  3GPP-Authentication-Information Answer
+   195     17.684  DownlinkNASTransport, Authentication request
+   196     17.720  UplinkNASTransport, Authentication failure (MAC failure) [cause #20]
+   197     17.720  DownlinkNASTransport, Authentication reject
+   198     17.721  UEContextReleaseCommand [NAS-cause=normal-release]
+   200     17.721  UEContextReleaseComplete
+Result: Authentication reject after Authentication failure (MAC failure, cause #20)

@@ -1,0 +1,11 @@
+    47      2.129  S1SetupRequest
+    49      2.129  S1SetupResponse
+   184     18.041  InitialUEMessage, Attach request, PDN connectivity request
+   185     18.042  DownlinkNASTransport, Identity request
+   186     18.063  UplinkNASTransport, Identity response
+   187     18.064  3GPP-Authentication-Information Request
+   193     18.067  3GPP-Authentication-Information Answer [Diameter 5001]
+   194     18.067  DownlinkNASTransport, Attach reject (EPS services and non-EPS services not allowed) [cause #8]
+   195     18.068  UEContextReleaseCommand [NAS-cause=normal-release]
+   197     18.068  UEContextReleaseComplete
+Result: Attach reject (cause #8 EPS services and non-EPS services not allowed)
