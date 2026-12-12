@@ -1,7 +1,8 @@
-# srsRAN Project gNB for 2 UEs through GNU Radio (T16), based on gnb.yaml and srsRAN's multi-UE tutorial.
-# Differences from gnb.yaml: 10 MHz cell (52 PRB) at 11.52 Msps, so GNU Radio can mix two UEs in real time,
+# srsRAN Project gNB for N UEs (1-6) through GNU Radio (T16), based on gnb.yaml and srsRAN's multi-UE tutorial.
+# Differences from gnb.yaml: 10 MHz cell (52 PRB) at 11.52 Msps, so GNU Radio can mix the UEs in real time,
 # and CORESET#0 index 6 (48 PRB) instead of 12 (96 PRB, too wide for 52 PRB).
-# Started by scripts/start_5g_multi_ue.sh; the ZMQ ports below go to gnuradio/multi_ue_broker.grc, not to a UE.
+# Started by scripts/start_5g_multi_ue.sh; the ZMQ ports below go to the broker
+# (gnuradio/multi_ue_broker.py), not to a UE.
 cu_cp:
   amf:
     addr: 127.0.0.5          # Open5GS AMF (NGAP), see /etc/open5gs/amf.yaml

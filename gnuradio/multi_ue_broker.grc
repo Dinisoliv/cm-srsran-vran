@@ -3,8 +3,9 @@ options:
     author: cm-srsran-vran
     category: '[GRC Hier Blocks]'
     description: 'T16: 5G with 2 UEs over ZMQ. Copies the gNB downlink to both UEs and adds the two
-      UE uplinks into the gNB receiver. No GUI, so it can keep up in real time. Started by
-      ./scripts/start_5g_multi_ue.sh, which sets ul_gain over XML-RPC.'
+      UE uplinks into the gNB receiver. No GUI, so it can keep up in real time. This is the 2-UE picture
+      for GNU Radio Companion, and it can be run by hand; ./scripts/start_5g_multi_ue.sh runs
+      gnuradio/multi_ue_broker.py instead (any number of UEs, same ports, ul_gain and XML-RPC on 8099).'
     generate_options: no_gui
     id: multi_ue_broker
     output_language: python
