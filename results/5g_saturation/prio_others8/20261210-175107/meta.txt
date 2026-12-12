@@ -1,0 +1,21 @@
+date=2026-12-10T17:51:11+00:00
+label=prio_others8 ues=6 max_k=6 dir=dl rate_mbps=6 duration=20 reps=2 warmup=20 server_ip=10.45.0.1
+ue1 001010123456780 10.45.0.30 4606 arp=1
+ue2 001010123456781 10.45.0.29 4605 arp=8
+ue3 001010123456782 10.45.0.28 4604 arp=8
+ue4 001010123456783 10.45.0.33 4603 arp=8
+ue5 001010123456784 10.45.0.32 4602 arp=8
+ue6 001010123456785 10.45.0.31 4601 arp=8
+kernel=Linux 7.0.0-48-generic arch=x86_64 cpus=16
+cpu_vendor=GenuineIntel cpu_model=Intel(R) Core(TM) Ultra 7 255H
+virt=none
+repo_commit=8b7829e
+cell=10 MHz (52 PRB), config/5g/gnb_multi_ue.yaml, GNU Radio broker gnuradio/multi_ue_broker.py
+SRSRAN_4G_TAG=release_23_11
+SRSRAN_4G_COMMIT=eea87b1d893ae58e0b08bc381730c502024ae71f
+SRSRAN_4G_CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release -DENABLE_WERROR=OFF"
+SRSRAN_PROJECT_TAG=release_25_10
+SRSRAN_PROJECT_COMMIT=d2f4b70dda8e2c557d5b05a0ac5f92dbddda19bc
+SRSRAN_PROJECT_CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release -DENABLE_ZEROMQ=ON -DENABLE_WERROR=OFF -DBUILD_TESTING=OFF"
+OPEN5GS_VERSION=2.8.0
+MONGODB_SERIES=8.0

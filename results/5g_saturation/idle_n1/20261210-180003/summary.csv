@@ -1,0 +1,3 @@
+k,rep,ue,arp,gnb_mbps,udp_loss_pct,jitter_ms,ping_avg_ms,ping_max_ms,ping_loss_pct,cpu_pct,cpu_top_proc_pct,cpu_top_proc
+1,1,1,8,6.46,0.00,0.695,15.153,28.133,0,18.5,165.0,gnb
+1,2,1,8,6.43,0.00,0.517,15.070,21.814,0,18.6,166.5,gnb

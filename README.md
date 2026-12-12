@@ -106,15 +106,18 @@ Logs: `/tmp/srsran-5g/*.out` (console), `/tmp/gnb.log`, `/tmp/ue5g.log`, `/var/l
 
 [docs/radio_layers.md](docs/radio_layers.md) goes one level down: what PHY, MAC, RLC, PDCP, and SDAP do to a packet, with lines from the 4G and 5G logs (`captures/*/layers/`, made with `./scripts/capture_layer_logs.sh 4g|5g`), and why the ping time is ~30 ms.
 
-### Two UEs in one cell (T16)
+### Several UEs in one cell, saturation and priority (T16)
 
 ```bash
-./scripts/start_5g_multi_ue.sh             # gNB at 10 MHz, 2 srsUEs (netns ue1, ue2), GNU Radio broker in between
-./scripts/measure_multi_ue.sh              # each UE alone, then both together; results in results/5g_multi_ue/
+NUM_UES=6 ./scripts/start_5g_multi_ue.sh    # gNB at 10 MHz, 1-6 srsUEs (netns ue1..ue6, default 2), GNU Radio broker in between
+./scripts/measure_multi_ue.sh              # TCP: each UE alone, then all together; results in results/5g_multi_ue/
+LABEL=equal ./scripts/saturation_sweep_5g.sh   # UDP 6 Mbit/s per UE, 1..N UEs at once; results in results/5g_saturation/
 ./scripts/stop_5g.sh
+./scripts/qos_priority.sh 1 001010123456780     # give UE1 the highest priority (ARP 1) from its next registration
+./scripts/qos_priority.sh off 001010123456780   # back to the default (8)
 ```
 
-Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch (re-run `build_srsran4g.sh`). [docs/5g_multi_ue.md](docs/5g_multi_ue.md) explains the setup, the srsUE bug the patch fixes, and the results.
+Needs the SIMs (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch (re-run `build_srsran4g.sh`). [docs/5g_multi_ue.md](docs/5g_multi_ue.md) explains the setup, the srsUE bug the patch fixes, where the cell saturates, what a higher priority changes, and what idle UEs cost.
 
 ### Capping a subscriber's rate (T21)
 
