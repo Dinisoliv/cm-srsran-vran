@@ -52,7 +52,7 @@ done
 
 # One iperf3 server per UE: a server handles one test at a time.
 for n in $UES; do iperf3 -s -B "$(srv "$n")" -p "520$n" -D --pidfile "$OUT/.iperf3_$n.pid"; done
-trap 'for n in $UES; do kill "$(cat "$OUT/.iperf3_$n.pid")" 2>/dev/null; rm -f "$OUT/.iperf3_$n.pid"; done' EXIT
+trap 'for n in $UES; do kill "$(cat "$OUT/.iperf3_$n.pid" 2>/dev/null)" 2>/dev/null || true; rm -f "$OUT/.iperf3_$n.pid"; done' EXIT
 sleep 1
 
 run() {    # ue dir file: one iperf3 client in the UE's namespace

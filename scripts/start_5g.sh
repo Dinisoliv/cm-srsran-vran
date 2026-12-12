@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # T9: start the srsRAN Project gNB and srsUE (5G SA) over ZMQ against Open5GS, and wait for the PDU session.
 # Usage: ./scripts/start_5g.sh   (stop with ./scripts/stop_5g.sh; Open5GS runs as system services)
+#        SPLIT=1 ./scripts/start_5g.sh   T22: the same cell as srscu (cu.yaml) + srsdu (du.yaml) over F1, not one gnb
 # Output: console in $RUN_DIR (default /tmp/srsran-5g); /tmp/gnb.log, /tmp/ue5g.log, /tmp/gnb_{mac,ngap}.pcap
+#         SPLIT=1: /tmp/{cu,du}.log, /tmp/cu_{ngap,f1ap}.pcap, /tmp/du_{mac,f1ap}.pcap
 set -euo pipefail
 
 if [ "$(uname -s)" != Linux ]; then
@@ -15,7 +17,7 @@ RUN_DIR="${RUN_DIR:-/tmp/srsran-5g}"
 ATTACH_TIMEOUT="${ATTACH_TIMEOUT:-120}"
 
 # 4G and 5G use the same ZMQ ports (2000/2001) and the same UE namespace.
-if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null; then
+if pgrep -x 'srsepc|srsenb|srsue|gnb|srsdu|srscu' >/dev/null; then
   echo "srsRAN is already running; stop it with ./scripts/stop_4g.sh or ./scripts/stop_5g.sh" >&2
   exit 1
 fi
@@ -49,10 +51,22 @@ start() {    # name, args...: run in background, line-buffered, detached from th
 #   GNB_ARGS="cell_cfg --channel_bandwidth_MHz 10" UE_ARGS="--rat.nr.nof_prb=52 --rat.nr.max_nof_prb=52"
 read -ra GNB_EXTRA <<< "${GNB_ARGS:-}"
 read -ra UE_EXTRA <<< "${UE_ARGS:-}"
-start gnb gnb -c gnb.yaml "${GNB_EXTRA[@]}"
-for _ in $(seq 20); do grep -q "gNB started" "$RUN_DIR/gnb.out" 2>/dev/null && break; sleep 1; done
-grep -q "Connection to AMF on .* completed" "$RUN_DIR/gnb.out" || {
-  echo "gNB did not connect to the AMF. gNB output:" >&2; tail -5 "$RUN_DIR/gnb.out" >&2; exit 1; }
+if [ "${SPLIT:-0}" = 1 ]; then
+  # The CU connects to the AMF and listens for the DU; the DU (radio, cell; GNB_ARGS go here) connects to it over F1.
+  start cu srscu -c cu.yaml
+  for _ in $(seq 20); do grep -q "CU started" "$RUN_DIR/cu.out" 2>/dev/null && break; sleep 1; done
+  grep -q "Connection to AMF on .* completed" "$RUN_DIR/cu.out" || {
+    echo "CU did not connect to the AMF. CU output:" >&2; tail -5 "$RUN_DIR/cu.out" >&2; exit 1; }
+  start du srsdu -c du.yaml "${GNB_EXTRA[@]}"
+  for _ in $(seq 20); do grep -q "DU started" "$RUN_DIR/du.out" 2>/dev/null && break; sleep 1; done
+  grep -q "F1-C: Connection to CU-CP on .* completed" "$RUN_DIR/du.out" || {
+    echo "DU did not connect to the CU over F1. DU output:" >&2; tail -5 "$RUN_DIR/du.out" >&2; exit 1; }
+else
+  start gnb gnb -c gnb.yaml "${GNB_EXTRA[@]}"
+  for _ in $(seq 20); do grep -q "gNB started" "$RUN_DIR/gnb.out" 2>/dev/null && break; sleep 1; done
+  grep -q "Connection to AMF on .* completed" "$RUN_DIR/gnb.out" || {
+    echo "gNB did not connect to the AMF. gNB output:" >&2; tail -5 "$RUN_DIR/gnb.out" >&2; exit 1; }
+fi
 start ue srsue ue.conf "${UE_EXTRA[@]}"
 
 echo "Waiting up to ${ATTACH_TIMEOUT}s for the UE to register (logs: $RUN_DIR)..."

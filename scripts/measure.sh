@@ -39,7 +39,7 @@ declare -A MIX=([voice]="-b 64K -l 160" [video]="-b $MIX_VIDEO_RATE")
 # Processes whose CPU time is recorded (comm names, summed over PIDs; the Docker core shows up on the host too).
 # iperf3 is the test tool itself (its UDP sender can use a whole core to hold the rate). Only the two servers on the
 # core side are counted: the UE's client exits before the end snapshot. So it covers the sender in downlink tests only.
-CPU_PROCS="srsepc srsenb srsue gnb open5gs-upfd open5gs-amfd open5gs-smfd iperf3"
+CPU_PROCS="srsepc srsenb srsue gnb srscu srsdu open5gs-upfd open5gs-amfd open5gs-smfd iperf3"
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${OUT:-$REPO_DIR/results/$LABEL/$(date +%Y%m%d-%H%M%S)}"   # OUT: set the folder (gain_sweep_4g.sh)
@@ -79,7 +79,8 @@ fi
 
 # Two servers: the mix test runs a UDP stream (5201) and a TCP download (5202) at the same time.
 for port in 5201 5202; do iperf3 -s -B "$SERVER_IP" -p "$port" -D --pidfile "$OUT/.iperf3_$port.pid"; done
-trap 'for port in 5201 5202; do kill "$(cat "$OUT/.iperf3_$port.pid")" 2>/dev/null; rm -f "$OUT/.iperf3_$port.pid"; done' EXIT
+# A server that could not start (port taken, e.g. by demo.sh's) leaves no pidfile; that must not fail the cleanup.
+trap 'for port in 5201 5202; do kill "$(cat "$OUT/.iperf3_$port.pid" 2>/dev/null)" 2>/dev/null || true; rm -f "$OUT/.iperf3_$port.pid"; done' EXIT
 sleep 1
 
 cpu_snap() {   # file: time, the machine's /proc/stat line, and utime+stime (ticks) per process in CPU_PROCS

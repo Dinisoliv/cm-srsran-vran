@@ -1,0 +1,33 @@
+# T22: the CU half of gnb.yaml (srsRAN's configs/cu.yml): RRC, PDCP and the NGAP/GTP-U link to Open5GS.
+# The DU (du.yaml) connects to it over F1: F1-C (F1AP, SCTP) on 127.0.10.1:38472 and F1-U (GTP-U) on 127.0.10.1:2152.
+cu_cp:
+  amf:
+    addr: 127.0.0.5          # Open5GS AMF (NGAP), see /etc/open5gs/amf.yaml
+    port: 38412
+    bind_addr: 127.0.0.1
+    supported_tracking_areas:
+      - tac: 7
+        plmn_list:
+          - plmn: "00101"
+            tai_slice_support_list:
+              - sst: 1
+              - sst: 3       # T26 slice 2 (DNN iot)
+                sd: 1
+  inactivity_timer: 7200     # seconds; keeps the idle UE connected during demos
+  f1ap:
+    bind_addr: 127.0.10.1
+
+cu_up:
+  f1u:
+    socket:
+      - bind_addr: 127.0.10.1
+
+log:
+  filename: /tmp/cu.log
+  all_level: warning
+
+pcap:
+  ngap_enable: true
+  ngap_filename: /tmp/cu_ngap.pcap
+  f1ap_enable: true
+  f1ap_filename: /tmp/cu_f1ap.pcap

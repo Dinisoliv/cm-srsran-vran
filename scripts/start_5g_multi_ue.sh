@@ -39,7 +39,7 @@ if [ "${#IMSIS[@]}" -lt "$NUM_UES" ]; then
 fi
 [ -z "${UE2_IMSI:-}" ] || [ "$NUM_UES" -lt 2 ] || IMSIS[1]=$UE2_IMSI
 
-if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null || pgrep -f '[m]ulti_ue_broker[.]py' >/dev/null; then
+if pgrep -x 'srsepc|srsenb|srsue|gnb|srsdu|srscu' >/dev/null || pgrep -f '[m]ulti_ue_broker[.]py' >/dev/null; then
   echo "srsRAN is already running; stop it with ./scripts/stop_4g.sh or ./scripts/stop_5g.sh" >&2
   exit 1
 fi
