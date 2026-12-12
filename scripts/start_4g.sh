@@ -23,7 +23,7 @@ case "$CORE" in
   *) echo "CORE must be srsepc or open5gs (got: $CORE)" >&2; exit 1 ;;
 esac
 
-if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null; then
+if pgrep -x 'srsepc|srsenb|srsue|gnb|srsdu|srscu' >/dev/null; then
   echo "srsRAN is already running; stop it with ./scripts/stop_4g.sh" >&2
   exit 1
 fi

@@ -24,7 +24,7 @@ CONF="$REPO_DIR/config/5g"
 RUN_DIR="${RUN_DIR:-/tmp/srsran-5g}"
 ATTACH_TIMEOUT="${ATTACH_TIMEOUT:-180}"
 
-if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null || pgrep -f '[n]oise_channel[.]py|[m]ulti_ue_broker[.]py' >/dev/null; then
+if pgrep -x 'srsepc|srsenb|srsue|gnb|srsdu|srscu' >/dev/null || pgrep -f '[n]oise_channel[.]py|[m]ulti_ue_broker[.]py' >/dev/null; then
   echo "srsRAN is already running; stop it with ./scripts/stop_4g.sh or ./scripts/stop_5g.sh" >&2
   exit 1
 fi

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Stop the 5G setup started by start_5g.sh, start_5g_multi_ue.sh or start_5g_noise.sh (UEs, then gNB, then
+# Stop the 5G setup started by start_5g.sh (also SPLIT=1: DU before CU), start_5g_multi_ue.sh or start_5g_noise.sh (UEs, then gNB, then
 # the GNU Radio broker or noise channel). SIGINT lets them flush logs and captures.
 # Open5GS keeps running as system services.
 set -uo pipefail
 
-for p in srsue gnb; do
+for p in srsue gnb srsdu srscu; do
   pgrep -x "$p" >/dev/null || continue
   sudo pkill -INT -x "$p"
   for _ in $(seq 20); do

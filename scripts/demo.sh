@@ -26,7 +26,7 @@ if [ "$MODE" = stop ]; then
     [ -e "$f" ] && sudo kill "$(sudo cat "$f")" 2>/dev/null; sudo rm -f "$f"
   done
   if pgrep -x srsenb >/dev/null || pgrep -x srsepc >/dev/null; then "$REPO_DIR/scripts/stop_4g.sh"; fi
-  if pgrep -x gnb >/dev/null || pgrep -x srsue >/dev/null; then "$REPO_DIR/scripts/stop_5g.sh"; fi
+  if pgrep -x 'gnb|srsdu|srscu' >/dev/null || pgrep -x srsue >/dev/null; then "$REPO_DIR/scripts/stop_5g.sh"; fi
   exit 0
 fi
 

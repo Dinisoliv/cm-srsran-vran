@@ -166,6 +166,15 @@ Needs the SIMs (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch 
 
 [docs/failures.md](docs/failures.md): which reject each fault gets on 5G and 4G, with labelled captures in `captures/`.
 
+### CU/DU split (T22)
+
+```bash
+SPLIT=1 ./scripts/start_5g.sh    # the same cell as srscu (cu.yaml) + srsdu (du.yaml), connected over F1
+./scripts/cu_du_split.sh         # ~8 min: ping and TCP with one gnb, then with srscu + srsdu, and the F1AP capture
+```
+
+[docs/cu_du_split.md](docs/cu_du_split.md) explains the split, walks through the F1AP messages, and compares the two: the same ping and throughput, and about 12% more CPU.
+
 ## Demo and quick test (T14)
 
 ```bash

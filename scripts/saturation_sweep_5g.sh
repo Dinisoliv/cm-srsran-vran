@@ -90,7 +90,7 @@ cleanup() {
   sudo pkill -f "^iperf3 -c $SERVER_IP -p 520[1-9] " 2>/dev/null || true
   sudo pkill -f "^ping -i 0.2 -c [0-9]+ $SERVER_IP$" 2>/dev/null || true
   for n in $(seq "$N"); do
-    [ -r "$OUT/.iperf3_$n.pid" ] && kill "$(cat "$OUT/.iperf3_$n.pid")" 2>/dev/null
+    [ -r "$OUT/.iperf3_$n.pid" ] && { kill "$(cat "$OUT/.iperf3_$n.pid")" 2>/dev/null || true; }
     rm -f "$OUT/.iperf3_$n.pid"
   done
   return 0

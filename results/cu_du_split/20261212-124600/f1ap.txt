@@ -1,0 +1,287 @@
+# F1AP between srsdu and srscu (tshark summary), then the DU's F1 Setup Request in full
+    1   0.000000              →              F1AP 180 F1SetupRequest, MIB, SIB1
+    2   0.000405              →              F1AP 54 F1SetupResponse
+    3  42.862949              →              F1AP/NR RRC 351 InitialULRRCMessageTransfer, RRC Setup Request
+    4  42.863640              →              F1AP/NR RRC 330 DLRRCMessageTransfer, RRC Setup
+    5  42.890854              →              F1AP/NR RRC/NAS-5GS 62 ULRRCMessageTransfer, RRC Setup Complete, Registration request MAC=0x00000000
+    6  42.907138              →              F1AP/NR RRC/NAS-5GS 80 DLRRCMessageTransfer, DL Information Transfer, Authentication request MAC=0x00000000
+    7  42.932874              →              F1AP/NR RRC/NAS-5GS 59 ULRRCMessageTransfer, UL Information Transfer, Authentication response MAC=0x00000000
+    8  42.937725              →              F1AP/NR RRC/NAS-5GS 57 DLRRCMessageTransfer, DL Information Transfer, Security mode command MAC=0x00000000
+    9  42.974603              →              F1AP/NR RRC/NAS-5GS 94 ULRRCMessageTransfer, UL Information Transfer MAC=0x00000000
+   10  42.982506              →              F1AP/NR RRC 56 UEContextSetupRequest, Security Mode Command MAC=0xa3fa81ed
+   11  42.983608              →              F1AP 326 UEContextSetupResponse
+   12  43.185246              →              F1AP/NR RRC 37 ULRRCMessageTransfer, Security Mode Complete MAC=0x72070669
+   13  43.185249              →              F1AP/NR RRC 43 DLRRCMessageTransfer, UE Capability Enquiry MAC=0x031fa746
+   14  43.205138              →              F1AP/NR RRC 65 ULRRCMessageTransfer, UE Capability Information MAC=0x5123f834
+   15  43.205290              →              F1AP/NR RRC/NAS-5GS 84 DLRRCMessageTransfer, DL Information Transfer MAC=0x439ce4d8
+   16  43.246901              →              F1AP/NR RRC/NAS-5GS 48 ULRRCMessageTransfer, UL Information Transfer MAC=0xb880ab20
+   17  43.330366              →              F1AP/NR RRC/NAS-5GS 89 DLRRCMessageTransfer, DL Information Transfer MAC=0xea36fe47
+   18  43.330464              →              F1AP/NR RRC/NAS-5GS 73 ULRRCMessageTransfer, UL Information Transfer MAC=0x42ef499d
+   19  43.348319              →              F1AP 115 UEContextModificationRequest
+   20  43.360314              →              F1AP 82 UEContextModificationResponse
+   21  43.360928              →              F1AP/NR RRC/NAS-5GS 146 DLRRCMessageTransfer, RRC Reconfiguration MAC=0xb60bb582
+   22  43.386325              →              F1AP/NR RRC/NAS-5GS 48 ULRRCMessageTransfer, UL Information Transfer MAC=0x52d59422
+   23  43.593229              →              F1AP/NR RRC 37 ULRRCMessageTransfer, RRC Reconfiguration Complete MAC=0x6a8dd793
+   24 204.916291              →              F1AP 13 F1RemovalRequest
+   25 204.917994              →              F1AP 13 F1RemovalResponse
+
+DLT: 154, Payload: f1ap (F1 Application Protocol)
+F1 Application Protocol (F1SetupRequest)
+    F1AP-PDU: initiatingMessage (0)
+        initiatingMessage
+            procedureCode: id-F1Setup (1)
+            criticality: reject (0)
+            value
+                F1SetupRequest
+                    protocolIEs: 5 items
+                        Item 0: id-TransactionID
+                            ProtocolIE-Field
+                                id: id-TransactionID (78)
+                                criticality: reject (0)
+                                value
+                                    TransactionID: 0
+                        Item 1: id-gNB-DU-ID
+                            ProtocolIE-Field
+                                id: id-gNB-DU-ID (42)
+                                criticality: reject (0)
+                                value
+                                    GNB-DU-ID: 0
+                        Item 2: id-gNB-DU-Name
+                            ProtocolIE-Field
+                                id: id-gNB-DU-Name (45)
+                                criticality: ignore (1)
+                                value
+                                    GNB-DU-Name: srsdu0
+                        Item 3: id-gNB-DU-Served-Cells-List
+                            ProtocolIE-Field
+                                id: id-gNB-DU-Served-Cells-List (44)
+                                criticality: reject (0)
+                                value
+                                    GNB-DU-Served-Cells-List: 1 item
+                                        Item 0: id-GNB-DU-Served-Cells-Item
+                                            ProtocolIE-SingleContainer
+                                                id: id-GNB-DU-Served-Cells-Item (43)
+                                                criticality: reject (0)
+                                                value
+                                                    GNB-DU-Served-Cells-Item
+                                                        served-Cell-Information
+                                                            nRCGI
+                                                                pLMN-Identity: 00f110
+                                                                    Mobile Country Code (MCC): Unknown (001)
+                                                                    Mobile Network Code (MNC): Unknown (01)
+                                                                nRCellIdentity: 00066c0000 [bit length 36, 4 LSB pad bits, 0000 0000  0000 0110  0110 1100  0000 0000  0000 .... decimal value 6733824]
+                                                            nRPCI: 1
+                                                            fiveGS-TAC: 7 (0x000007)
+                                                            servedPLMNs: 1 item
+                                                                Item 0
+                                                                    ServedPLMNs-Item
+                                                                        pLMN-Identity: 00f110
+                                                                            Mobile Country Code (MCC): Unknown (001)
+                                                                            Mobile Network Code (MNC): Unknown (01)
+                                                            nR-Mode-Info: fDD (0)
+                                                                fDD
+                                                                    uL-NRFreqInfo
+                                                                        nRARFCN: 347592
+                                                                        freqBandListNr: 1 item
+                                                                            Item 0
+                                                                                FreqBandNrItem
+                                                                                    freqBandIndicatorNr: 3
+                                                                                    supportedSULBandList: 0 items
+                                                                    dL-NRFreqInfo
+                                                                        nRARFCN: 366592
+                                                                        freqBandListNr: 1 item
+                                                                            Item 0
+                                                                                FreqBandNrItem
+                                                                                    freqBandIndicatorNr: 3
+                                                                                    supportedSULBandList: 0 items
+                                                                    uL-Transmission-Bandwidth
+                                                                        nRSCS: scs15 (0)
+                                                                        nRNRB: nrb106 (14)
+                                                                    dL-Transmission-Bandwidth
+                                                                        nRSCS: scs15 (0)
+                                                                        nRNRB: nrb106 (14)
+                                                            measurementTimingConfiguration: 1010b3e34084
+                                                                MeasurementTimingConfiguration
+                                                                    criticalExtensions: c1 (0)
+                                                                        c1: measTimingConf (0)
+                                                                            measTimingConf
+                                                                                measTiming: 1 item
+                                                                                    Item 0
+                                                                                        MeasTiming
+                                                                                            frequencyAndTiming
+                                                                                                carrierFreq: 368410
+                                                                                                ssbSubcarrierSpacing: kHz15 (0)
+                                                                                                ssb-MeasurementTimingConfiguration
+                                                                                                    periodicityAndOffset: sf10 (1)
+                                                                                                        sf10: 0
+                                                                                                    duration: sf5 (4)
+                                                        gNB-DU-System-Information
+                                                            mIB-message: 00cc0c
+                                                                MIB
+                                                                    systemFrameNumber: 00 [bit length 6, 2 LSB pad bits, 0000 00.. decimal value 0]
+                                                                    subCarrierSpacingCommon: scs15or60 (0)
+                                                                    ssb-SubcarrierOffset: 6
+                                                                    dmrs-TypeA-Position: pos2 (0)
+                                                                    pdcch-ConfigSIB1
+                                                                        controlResourceSetZero: 12
+                                                                        searchSpaceZero: 0
+                                                                    cellBarred: notBarred (1)
+                                                                    intraFreqReselection: notAllowed (1)
+                                                                    spare: 00 [bit length 1, 7 LSB pad bits, 0... .... decimal value 0]
+                                                            sIB1-message: d20405c04100100800003800336000601504010140800034808149f033865886cdc1008000020200010680a09098200854dc800000697386589000404033251ff0024e1106fbf56c70ea00ac5b4114
+                                                                SIB1
+                                                                    cellSelectionInfo
+                                                                        q-RxLevMin: -140dBm (-70)
+                                                                        q-QualMin: -20 dB
+                                                                    cellAccessRelatedInfo
+                                                                        plmn-IdentityInfoList: 1 item
+                                                                            Item 0
+                                                                                PLMN-IdentityInfo
+                                                                                    plmn-IdentityList: 1 item
+                                                                                        Item 0
+                                                                                            PLMN-Identity
+                                                                                                mcc: 3 items
+                                                                                                    Item 0
+                                                                                                        MCC-MNC-Digit: 0
+                                                                                                    Item 1
+                                                                                                        MCC-MNC-Digit: 0
+                                                                                                    Item 2
+                                                                                                        MCC-MNC-Digit: 1
+                                                                                                mnc: 2 items
+                                                                                                    Item 0
+                                                                                                        MCC-MNC-Digit: 0
+                                                                                                    Item 1
+                                                                                                        MCC-MNC-Digit: 1
+                                                                                    trackingAreaCode: 000007 [bit length 24, 0000 0000  0000 0000  0000 0111 decimal value 7]
+                                                                                    cellIdentity: 00066c0000 [bit length 36, 4 LSB pad bits, 0000 0000  0000 0110  0110 1100  0000 0000  0000 .... decimal value 6733824]
+                                                                                    cellReservedForOperatorUse: notReserved (1)
+                                                                    connEstFailureControl
+                                                                        connEstFailCount: n1 (0)
+                                                                        connEstFailOffsetValidity: s30 (0)
+                                                                        connEstFailOffset: 1 dB
+                                                                    servingCellConfigCommon
+                                                                        downlinkConfigCommon
+                                                                            frequencyInfoDL
+                                                                                frequencyBandList: 1 item
+                                                                                    Item 0
+                                                                                        NR-MultiBandInfo
+                                                                                            freqBandIndicatorNR: 3
+                                                                                offsetToPointA: 40 PRBs
+                                                                                scs-SpecificCarrierList: 1 item
+                                                                                    Item 0
+                                                                                        SCS-SpecificCarrier
+                                                                                            offsetToCarrier: 0
+                                                                                            subcarrierSpacing: kHz15 (0)
+                                                                                            carrierBandwidth: 106
+                                                                                            txDirectCurrentLocation: 636
+                                                                            initialDownlinkBWP
+                                                                                genericParameters
+                                                                                    locationAndBandwidth: 28875
+                                                                                    subcarrierSpacing: kHz15 (0)
+                                                                                pdcch-ConfigCommon: setup (1)
+                                                                                    setup
+                                                                                        commonSearchSpaceList: 1 item
+                                                                                            Item 0
+                                                                                                SearchSpace
+                                                                                                    searchSpaceId: 1
+                                                                                                    controlResourceSetId: 0
+                                                                                                    monitoringSlotPeriodicityAndOffset: sl1 (0)
+                                                                                                        sl1: NULL
+                                                                                                    monitoringSymbolsWithinSlot: 8000 [bit length 14, 2 LSB pad bits, 1000 0000  0000 00.. decimal value 8192]
+                                                                                                    nrofCandidates
+                                                                                                        aggregationLevel1: n0 (0)
+                                                                                                        aggregationLevel2: n0 (0)
+                                                                                                        aggregationLevel4: n1 (1)
+                                                                                                        aggregationLevel8: n0 (0)
+                                                                                                        aggregationLevel16: n0 (0)
+                                                                                                    searchSpaceType: common (0)
+                                                                                                        common
+                                                                                                            dci-Format0-0-AndFormat1-0
+                                                                                        searchSpaceSIB1: 0
+                                                                                        pagingSearchSpace: 1
+                                                                                        ra-SearchSpace: 1
+                                                                                pdsch-ConfigCommon: setup (1)
+                                                                                    setup
+                                                                                        pdsch-TimeDomainAllocationList: 1 item
+                                                                                            Item 0
+                                                                                                PDSCH-TimeDomainResourceAllocation
+                                                                                                    mappingType: typeA (0)
+                                                                                                    startSymbolAndLength: 40
+                                                                            bcch-Config
+                                                                                modificationPeriodCoeff: n4 (1)
+                                                                            pcch-Config
+                                                                                defaultPagingCycle: rf128 (2)
+                                                                                nAndPagingFrameOffset: oneT (0)
+                                                                                    oneT: NULL
+                                                                                ns: one (2)
+                                                                        uplinkConfigCommon
+                                                                            frequencyInfoUL
+                                                                                frequencyBandList: 1 item
+                                                                                    Item 0
+                                                                                        NR-MultiBandInfo
+                                                                                            freqBandIndicatorNR: 3
+                                                                                absoluteFrequencyPointA: 347592
+                                                                                scs-SpecificCarrierList: 1 item
+                                                                                    Item 0
+                                                                                        SCS-SpecificCarrier
+                                                                                            offsetToCarrier: 0
+                                                                                            subcarrierSpacing: kHz15 (0)
+                                                                                            carrierBandwidth: 106
+                                                                            initialUplinkBWP
+                                                                                genericParameters
+                                                                                    locationAndBandwidth: 28875
+                                                                                    subcarrierSpacing: kHz15 (0)
+                                                                                rach-ConfigCommon: setup (1)
+                                                                                    setup
+                                                                                        rach-ConfigGeneric
+                                                                                            prach-ConfigurationIndex: 1
+                                                                                            msg1-FDM: one (0)
+                                                                                            msg1-FrequencyStart: 8
+                                                                                            zeroCorrelationZoneConfig: 0
+                                                                                            preambleReceivedTargetPower: -100 dBm
+                                                                                            preambleTransMax: n7 (4)
+                                                                                            powerRampingStep: dB4 (2)
+                                                                                            ra-ResponseWindow: sl10 (4)
+                                                                                        ssb-perRACH-OccasionAndCB-PreamblesPerSSB: one (3)
+                                                                                            one: n64 (15)
+                                                                                        ra-ContentionResolutionTimer: sf64 (7)
+                                                                                        prach-RootSequenceIndex: l839 (0)
+                                                                                            l839: 1
+                                                                                        restrictedSetConfig: unrestrictedSet (0)
+                                                                                pusch-ConfigCommon: setup (1)
+                                                                                    setup
+                                                                                        pusch-TimeDomainAllocationList: 1 item
+                                                                                            Item 0
+                                                                                                PUSCH-TimeDomainResourceAllocation
+                                                                                                    k2: 4
+                                                                                                    mappingType: typeA (0)
+                                                                                                    startSymbolAndLength: 27
+                                                                                        msg3-DeltaPreamble: 12dB (6)
+                                                                                        p0-NominalWithGrant: -76 dBm
+                                                                                pucch-ConfigCommon: setup (1)
+                                                                                    setup
+                                                                                        pucch-ResourceCommon: 11
+                                                                                        pucch-GroupHopping: neither (0)
+                                                                                        p0-nominal: -90 dBm
+                                                                            timeAlignmentTimerCommon: infinity (7)
+                                                                        n-TimingAdvanceOffset: n25600 (1)
+                                                                        ssb-PositionsInBurst
+                                                                            inOneGroup: 80 [bit length 8, 1000 0000 decimal value 128]
+                                                                        ssb-PeriodicityServingCell: ms10 (1)
+                                                                        ss-PBCH-BlockPower: -16 dBm
+                                                                    ue-TimersAndConstants
+                                                                        t300: ms1000 (5)
+                                                                        t301: ms1000 (5)
+                                                                        t310: ms1000 (5)
+                                                                        n310: n1 (0)
+                                                                        t311: ms3000 (1)
+                                                                        n311: n1 (0)
+                                                                        t319: ms1000 (5)
+                        Item 4: id-GNB-DU-RRC-Version
+                            ProtocolIE-Field
+                                id: id-GNB-DU-RRC-Version (171)
+                                criticality: reject (0)
+                                value
+                                    RRC-Version
+                                        latest-RRC-Version: 20 [bit length 3, 5 LSB pad bits, 001. .... decimal value 1]
+
