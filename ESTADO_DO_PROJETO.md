@@ -46,7 +46,7 @@ Versões fixas para todo o grupo em [config/versions.env](config/versions.env): 
   ```bash
   sudo ip netns exec ue1 ping 10.45.0.1      # UE → rádio → gNB → GTP-U → UPF
   ```
-- **GNU Radio** fica a meio da ligação ZMQ: mostra o espectro do sinal LTE ([gnuradio/zmq_broker.grc](gnuradio/zmq_broker.grc)) e, no multi-UE, junta o uplink de dois UEs ([gnuradio/multi_ue_broker.grc](gnuradio/multi_ue_broker.grc)).
+- **GNU Radio** fica a meio da ligação ZMQ: mostra o espectro do sinal LTE ([gnuradio/zmq_broker.grc](gnuradio/zmq_broker.grc)) e, no multi-UE, copia o downlink para até seis UEs e junta os seus uplinks ([gnuradio/multi_ue_broker.py](gnuradio/multi_ue_broker.py); [gnuradio/multi_ue_broker.grc](gnuradio/multi_ue_broker.grc) é a versão de dois UEs para o GNU Radio Companion).
 - **Tudo automatizado em scripts:** instalar, compilar, configurar o núcleo, arrancar/parar 4G e 5G, medir, correr experiências.
 
 ---
@@ -123,13 +123,14 @@ Atenção: aqui as células têm larguras de banda diferentes. A comparação ju
 
 São resultados desta montagem (ZMQ, srsUE, um PC), não de 4G vs 5G em geral: os ganhos reais do 5G (portadoras largas, 256-QAM, MIMO, slots curtos) não estão disponíveis aqui.
 
-### 4.7 Dois UEs na mesma célula 5G (T16, parcial)
+### 4.7 Vários UEs na mesma célula 5G: saturação e prioridade (T16)
 
-[docs/5g_multi_ue.md](docs/5g_multi_ue.md): dois srsUE, cada um com o seu SIM, IP e namespace, ligados ao mesmo gNB através de um *broker* GNU Radio.
+[docs/5g_multi_ue.md](docs/5g_multi_ue.md): até seis srsUE (`NUM_UES=6 ./scripts/start_5g_multi_ue.sh`), cada um com o seu SIM, IP e namespace, ligados ao mesmo gNB através de um *broker* GNU Radio.
 
-- **Encontrámos um bug no srsUE:** usa sempre o preâmbulo 0 e um `rand()` sem semente, por isso os dois UEs enviavam a mesma identidade e o gNB via um UE só (um "clone"). O nosso patch ([config/patches/srsran4g_nr_multi_ue.patch](config/patches/srsran4g_nr_multi_ue.patch)) corrige-o.
-- **Resultado:** a célula é o gargalo. Com dois UEs o total fica igual ao de um UE sozinho (~21 Mbps a 10 MHz), dividido de forma justa (10,9 / 11,0 Mbps).
-- Falta: 3 ou mais UEs e latência sob carga.
+- **Encontrámos um bug no srsUE:** usa sempre o preâmbulo 0 e um `rand()` sem semente, por isso os UEs enviavam a mesma identidade e o gNB via um UE só (um "clone"). O nosso patch ([config/patches/srsran4g_nr_multi_ue.patch](config/patches/srsran4g_nr_multi_ue.patch)) corrige-o.
+- **Ponto de saturação** (`saturation_sweep_5g.sh`, 6 Mbps UDP por UE, 10 MHz): até 4 UEs cada um recebe o que pede com ping de 16 ms; com 5 a célula enche (~29 Mbps no total) e o ping salta para ~1,1 s (3,3 s com 6). Com esta sobrecarga a saturação vê-se no atraso, não nas perdas: o gNB põe em fila (com sobrecarga maior também perde pacotes).
+- **Prioridade:** com `qos_priority.sh` um UE fica com ARP 1 no Open5GS; o escalonador do gNB (QoS-aware por omissão) dá-lhe prioridade. Com 5 UEs esse UE mantém 6,5 Mbps e 16 ms enquanto os outros esperam mais de um segundo; com 6, só se os outros tiverem ARP 15 (com ARP 8 também ele chega a ~1,2 s).
+- **UEs parados** não custam nada à célula, só CPU.
 
 ### 4.8 Adaptação a Fedora 42 e medições neste PC
 
@@ -170,7 +171,6 @@ Já existem `start_4g.sh`, `stop_4g.sh`, `start_5g.sh`, `stop_5g.sh`, `start_5g_
 | T14 | `test.sh` e `demo.sh` | Alta (para a demo) |
 | T18 | UDP a débito fixo (jitter, perdas) e uso de CPU no `measure.sh` | Alta |
 | T19 | 4G no núcleo Open5GS em vez do srsEPC (tira a última diferença na comparação) | Média |
-| T16 | 3+ UEs, latência sob carga | Média |
 | T13 | Estudo dos logs das camadas rádio | Média |
 | T20–T29 | Extras: serviço web/vídeo, limite QoS, CU/DU, laboratório de falhas, *edge* vs *cloud*, *slicing*, Grafana, RIC, free5GC | Se houver tempo |
 
