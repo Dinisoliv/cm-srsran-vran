@@ -1,0 +1,13 @@
+diff --git a/src/pfcp/pdr.c b/src/pfcp/pdr.c
+index e56c3d4..e62cdb3 100644
+--- a/src/pfcp/pdr.c
++++ b/src/pfcp/pdr.c
+@@ -151,7 +151,7 @@ int unix_sock_client_new(struct pdr *pdr)
+         return err;
+     }
+ 
+-#if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 0, 0)
++#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 19, 0)  /* cm-srsran-vran T29: sockaddr_unsized arrived in 6.19 */
+     err = (*psock)->ops->connect(*psock, (struct sockaddr_unsized *)addr,
+             sizeof(addr->sun_family) + strlen(addr->sun_path), 0);
+ #else
