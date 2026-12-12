@@ -1,0 +1,18 @@
+===== mme
+12/12 13:16:03.164: [mme] INFO: eNB-S1 accepted[127.0.1.1]:56831 in s1_path module (../src/mme/s1ap-sctp.c:114)
+12/12 13:16:03.164: [mme] INFO: eNB-S1 accepted[127.0.1.1] in master_sm module (../src/mme/mme-sm.c:108)
+12/12 13:16:03.164: [mme] INFO: [Added] Number of eNBs is now 1 (../src/mme/mme-context.c:3158)
+12/12 13:16:03.164: [mme] INFO: eNB-S1[127.0.1.1] max_num_of_ostreams : 30 (../src/mme/mme-sm.c:157)
+12/12 13:16:03.168: [mme] WARNING: S1-Setup failure: (../src/mme/s1ap-handler.c:392)
+12/12 13:16:03.168: [mme] WARNING:     Global-ENB-ID PLMN-ID is foreign (../src/mme/s1ap-handler.c:393)
+12/12 13:16:03.171: [mme] INFO: eNB-S1[127.0.1.1] connection refused!!! (../src/mme/mme-sm.c:173)
+12/12 13:16:03.171: [mme] INFO: [Removed] Number of eNBs is now 0 (../src/mme/mme-context.c:3193)
+12/12 13:16:29.074: [mme] INFO: eNB-S1 accepted[127.0.1.1]:48262 in s1_path module (../src/mme/s1ap-sctp.c:114)
+12/12 13:16:29.075: [mme] INFO: eNB-S1 accepted[127.0.1.1] in master_sm module (../src/mme/mme-sm.c:108)
+12/12 13:16:29.075: [mme] INFO: [Added] Number of eNBs is now 1 (../src/mme/mme-context.c:3158)
+12/12 13:16:29.075: [mme] INFO: eNB-S1[127.0.1.1] max_num_of_ostreams : 30 (../src/mme/mme-sm.c:157)
+12/12 13:16:29.075: [mme] WARNING: S1-Setup failure: (../src/mme/s1ap-handler.c:392)
+12/12 13:16:29.075: [mme] WARNING:     Global-ENB-ID PLMN-ID is foreign (../src/mme/s1ap-handler.c:393)
+12/12 13:16:29.075: [mme] INFO: eNB-S1[127.0.1.1] connection refused!!! (../src/mme/mme-sm.c:173)
+12/12 13:16:29.075: [mme] INFO: [Removed] Number of eNBs is now 0 (../src/mme/mme-context.c:3193)
+===== hss

@@ -1,0 +1,7 @@
+Waiting up to 30s for the UE to attach (logs: /tmp/srsran-4g)...
+No attach after 30s. Last UE output:
+RRC Connected
+Random Access Complete.     c-rnti=0x46, ta=0
+Received Attach Reject. Cause= 08
+Received RRC Connection Release (releaseCause: other)
+RRC IDLE

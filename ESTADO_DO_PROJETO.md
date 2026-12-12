@@ -83,6 +83,8 @@ Capturas dos dois lados (rádio e núcleo) da mesma execução, explicadas mensa
 - **Attach 4G** ([docs/4g_attach.md](docs/4g_attach.md)): acesso aleatório, RRC, identificação (IMSI), autenticação AKA, Security Mode, bearer, IP.
 - **Registo 5G** ([docs/5g_registration.md](docs/5g_registration.md)), em 11 fases: NG Setup, SIB1 e acesso aleatório, Registration Request com SUCI, 5G-AKA entre AMF/AUSF/UDM, segurança NAS, Registration Accept, sessão PDU (SMF↔UPF por PFCP), túnel GTP-U, dados. Inclui as mensagens SBI (HTTP/2) entre as funções do núcleo e uma comparação com o attach 4G.
 
+- **Laboratório de falhas** (T23, [docs/failures.md](docs/failures.md), `./scripts/failure_lab.sh`): um parâmetro errado de cada vez, em 5G e 4G, com capturas anotadas em `captures/`. K ou OPc errados: é o UE que recusa a rede (*Authentication failure*, MAC failure) e as duas falhas são indistinguíveis. IMSI desconhecido: *Registration reject* #7 (5G) / *Attach reject* #8 (4G, depois de o HSS responder 5001). SIM de outra rede: #95 em 5G (o AMF não encontra a rede de origem), #8 em 4G. Célula com PLMN errado: o núcleo recusa a estação base (NG/S1 Setup Failure); em 4G o eNB arranca na mesma e rejeita o UE na camada RRC.
+
 ### 4.4 Medições de base (T7, T10)
 
 [`scripts/measure.sh`](scripts/measure.sh): 100 pings e 3 × 20 s de TCP em cada sentido (iperf3). Guarda os dados em bruto, um `summary.csv` e um `meta.txt` (máquina, CPU, versões, perfil de energia) em `results/`.
@@ -172,7 +174,7 @@ Já existem `start_4g.sh`, `stop_4g.sh`, `start_5g.sh`, `stop_5g.sh`, `start_5g_
 | T18 | UDP a débito fixo (jitter, perdas) e uso de CPU no `measure.sh` | Alta |
 | T19 | 4G no núcleo Open5GS em vez do srsEPC (tira a última diferença na comparação) | Média |
 | T13 | Estudo dos logs das camadas rádio | Média |
-| T20–T29 | Extras: serviço web/vídeo, limite QoS, CU/DU, laboratório de falhas, *edge* vs *cloud*, *slicing*, Grafana, RIC, free5GC | Se houver tempo |
+| T20–T29 | Extras: serviço web/vídeo, limite QoS, CU/DU, *edge* vs *cloud*, *slicing*, Grafana, RIC, free5GC | Se houver tempo |
 
 ---
 

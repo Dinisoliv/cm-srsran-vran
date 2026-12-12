@@ -1,0 +1,7 @@
+Waiting up to 30s for the UE to register (logs: /tmp/srsran-5g)...
+No PDU session after 30s. Last UE output:
+Current sample rate is 23.04 MHz with a base rate of 23.04 MHz (x1 decimation)
+Current sample rate is 23.04 MHz with a base rate of 23.04 MHz (x1 decimation)
+Waiting PHY to initialize ... done!
+Attaching UE...
+Closing stdin thread.

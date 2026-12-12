@@ -1,0 +1,3 @@
+    25      4.530  NGSetupRequest
+    27      4.545  NGSetupFailure [Cause: Misc=unknown-PLMN-or-SNPN]
+Result: NGSetupFailure (unknown-PLMN-or-SNPN)

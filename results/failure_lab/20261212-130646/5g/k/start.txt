@@ -1,0 +1,7 @@
+Waiting up to 30s for the UE to register (logs: /tmp/srsran-5g)...
+No PDU session after 30s. Last UE output:
+Closing stdin thread.
+Random Access Transmission: prach_occasion=0, preamble_index=60, ra-rnti=0x39, tti=494
+Random Access Complete.     c-rnti=0x4601, ta=0
+RRC Connected
+Received RRC Release

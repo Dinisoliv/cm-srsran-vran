@@ -1,0 +1,9 @@
+    74      2.436  NGSetupRequest
+    76      2.447  NGSetupResponse
+    90      4.208  InitialUEMessage, Registration request [RRCEstablishmentCause=mo-Signalling]
+   124      4.216  DownlinkNASTransport, Authentication request
+   125      4.250  UplinkNASTransport, Authentication failure (MAC failure) [cause #20]
+   126      4.251  DownlinkNASTransport, Authentication reject
+   127      4.251  UEContextReleaseCommand [Cause: Nas=normal-release]
+   130      4.414  UEContextReleaseComplete
+Result: Authentication reject after Authentication failure (MAC failure, cause #20)

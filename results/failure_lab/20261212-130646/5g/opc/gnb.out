@@ -1,0 +1,14 @@
+
+--== srsRAN gNB (commit d2f4b70) ==--
+
+Lower PHY in executor sequential baseband mode.
+Available radio types: zmq.
+Cell pci=1, bw=20 MHz, 1T1R, dl_arfcn=368500 (n3), dl_freq=1842.5 MHz, dl_ssb_arfcn=368410, ul_freq=1747.5 MHz
+
+N2: Connection to AMF on 127.0.0.5:38412 completed
+==== gNB started ===
+Type <h> to view help
+Stopping...
+Logfile stored in /tmp/gnb.log
+MAC PCAP stored in /tmp/gnb_mac.pcap
+NGAP PCAP stored in /tmp/gnb_ngap.pcap

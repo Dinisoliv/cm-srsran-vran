@@ -1,0 +1,7 @@
+    64      4.503  NGSetupRequest
+    66      4.513  NGSetupResponse
+    68      6.236  InitialUEMessage, Registration request [RRCEstablishmentCause=mo-Signalling]
+   102      6.245  DownlinkNASTransport, Registration reject (5GS services not allowed) [cause #7]
+   103      6.245  UEContextReleaseCommand [Cause: Nas=normal-release]
+   108      6.406  UEContextReleaseComplete
+Result: Registration reject (cause #7 5GS services not allowed)

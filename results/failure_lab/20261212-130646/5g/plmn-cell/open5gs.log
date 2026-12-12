@@ -1,0 +1,12 @@
+===== amf
+12/12 13:10:57.394: [amf] INFO: gNB-N2 accepted[127.0.0.1]:44363 in ng-path module (../src/amf/ngap-sctp.c:113)
+12/12 13:10:57.394: [amf] INFO: gNB-N2 accepted[127.0.0.1] in master_sm module (../src/amf/amf-sm.c:818)
+12/12 13:10:57.409: [amf] INFO: [Added] Number of gNBs is now 1 (../src/amf/context.c:1277)
+12/12 13:10:57.409: [amf] INFO: gNB-N2[127.0.0.1] max_num_of_ostreams : 30 (../src/amf/amf-sm.c:865)
+12/12 13:10:57.410: [amf] WARNING: NG-Setup failure: (../src/amf/ngap-handler.c:596)
+12/12 13:10:57.410: [amf] WARNING:     globalGNB_ID PLMN-ID is foreign (../src/amf/ngap-handler.c:597)
+12/12 13:10:57.558: [amf] INFO: gNB-N2[127.0.0.1] connection refused!!! (../src/amf/amf-sm.c:878)
+12/12 13:10:57.558: [amf] INFO: [Removed] Number of gNBs is now 0 (../src/amf/context.c:1305)
+===== ausf
+===== udm
+===== udr

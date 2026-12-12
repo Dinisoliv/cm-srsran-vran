@@ -1,0 +1,7 @@
+Waiting up to 30s for the UE to attach (logs: /tmp/srsran-4g)...
+No attach after 30s. Last UE output:
+Could not find Home PLMN Id=00101, trying to connect to PLMN Id=99970
+Random Access Transmission: seq=8, tti=821, ra-rnti=0x2
+Received ConnectionReject. Wait time: 10
+Random Access Complete.     c-rnti=0x46, ta=0
+Attach failed (attempt 1/5)
