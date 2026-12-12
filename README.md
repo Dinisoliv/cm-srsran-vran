@@ -139,7 +139,7 @@ Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our 
 
 ```bash
 ./scripts/web_service.sh start                          # 2.1 MB test page and a 30 s HLS video on port 8080
-SERVER_IP=10.45.0.1 ./scripts/measure_web.sh 5g         # page-load and video start-up time from the UE
+./scripts/measure_web.sh 5g                              # page-load and video start-up time from the UE
 ./scripts/web_service.sh stop
 ```
 
@@ -148,7 +148,8 @@ SERVER_IP=10.45.0.1 ./scripts/measure_web.sh 5g         # page-load and video st
 ### Edge vs. cloud (T25)
 
 ```bash
-SERVER_IP=10.45.0.1 ./scripts/edge_cloud.sh 5g      # T20's page and video with +0, 10, 25, 50, 100 ms of delay
+./scripts/edge_cloud.sh 5g                           # T20's page and video with +0, 10, 25, 50, 100 ms of delay
+./scripts/edge_cloud.sh 4g                           # the same on 4G (srsEPC): delay on srs_spgw_sgi, server 172.16.0.1
 ```
 
 [docs/edge_cloud.md](docs/edge_cloud.md): page load goes from 0.52 s (edge) to 2.92 s (+100 ms).

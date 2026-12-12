@@ -24,6 +24,8 @@ LABEL="${1:?usage: $0 <label>   (e.g. 4g or 5g)}"
 
 UE_NETNS="${UE_NETNS:-ue1}"
 # Core side of the UE's PDN: srsEPC SGi (4G), or ogstun when 4G runs on Open5GS (CORE=open5gs, as start_4g.sh)
+# A label starting with 5g means the 5G network, so its default is ogstun's address too.
+case "$LABEL" in 5g*) SERVER_IP="${SERVER_IP:-10.45.0.1}" ;; esac
 if [ "${CORE:-srsepc}" = open5gs ]; then SERVER_IP="${SERVER_IP:-10.45.0.1}"; else SERVER_IP="${SERVER_IP:-172.16.0.1}"; fi
 TESTS="${TESTS:-ping tcp udp mix}"
 DURATION="${DURATION:-20}"             # seconds per TCP run, and per mix run

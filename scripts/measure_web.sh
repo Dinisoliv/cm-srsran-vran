@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # T20: page-load and video start-up time from the UE to the core-side web service (web_service.sh),
 # with the network already up.
-# Usage: ./scripts/measure_web.sh <label>    e.g.  ./scripts/start_5g.sh && SERVER_IP=10.45.0.1 ./scripts/measure_web.sh 5g
+# Usage: ./scripts/measure_web.sh <label>    e.g.  ./scripts/start_5g.sh && ./scripts/measure_web.sh 5g
+#        a label starting with 5g uses SERVER_IP 10.45.0.1, others 172.16.0.1 (10.45.0.1 with CORE=open5gs)
 # Output: results/web/<label>/<timestamp>/  meta.txt, ping.txt, times.csv (every run), summary.csv (medians)
 #
 # Each run, from inside the UE's namespace, with new TCP connections as on a first visit:
@@ -18,6 +19,8 @@ LABEL="${1:?usage: $0 <label>   (e.g. 4g or 5g)}"
 
 UE_NETNS="${UE_NETNS:-ue1}"
 # Core side of the UE's PDN, as in measure.sh: srsEPC SGi (4G), or ogstun (5G, and 4G with CORE=open5gs)
+# A label starting with 5g means the 5G network, so its default is ogstun's address too.
+case "$LABEL" in 5g*) SERVER_IP="${SERVER_IP:-10.45.0.1}" ;; esac
 if [ "${CORE:-srsepc}" = open5gs ]; then SERVER_IP="${SERVER_IP:-10.45.0.1}"; else SERVER_IP="${SERVER_IP:-172.16.0.1}"; fi
 REPS="${REPS:-10}"
 PORT="${PORT:-8080}"
@@ -28,7 +31,7 @@ URL="http://$SERVER_IP:$PORT"
 in_ue() { sudo ip netns exec "$UE_NETNS" "$@"; }
 
 if ! in_ue ping -c 1 -W 3 "$SERVER_IP" >/dev/null; then
-  echo "UE in netns $UE_NETNS cannot reach $SERVER_IP. Is the network up? (5G: SERVER_IP=10.45.0.1)" >&2
+  echo "UE in netns $UE_NETNS cannot reach $SERVER_IP. Is the network up? (or set SERVER_IP)" >&2
   exit 1
 fi
 started_here=0
