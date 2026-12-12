@@ -126,6 +126,15 @@ Needs the second SIM (re-run `configure_open5gs.sh`) and srsUE rebuilt with our 
 
 [docs/5g_qos_cap.md](docs/5g_qos_cap.md) shows the AMBR in the NGAP capture and the results with and without the cap.
 
+### Two network slices (T26)
+
+```bash
+./scripts/configure_open5gs.sh   # once: slice 2 (SST 3, DNN iot, 10.46.0.0/16 on ogstun2) and its SIM
+./scripts/slices.sh              # ~10 min: UE1 on slice 1, UE2 on slice 2 capped at 5 Mbit/s, measured alone and together
+```
+
+[docs/5g_slices.md](docs/5g_slices.md) explains the setup, why srsUE cannot request a slice itself, what the core signals for each slice, and the results.
+
 ### Web page and video from the core side (T20)
 
 ```bash
