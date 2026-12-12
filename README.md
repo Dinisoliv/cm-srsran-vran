@@ -157,6 +157,15 @@ Needs the SIMs (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch 
 
 [docs/edge_cloud.md](docs/edge_cloud.md): page load goes from 0.52 s (edge) to 2.92 s (+100 ms).
 
+### Failure lab: wrong K, OPc, IMSI or PLMN (T23)
+
+```bash
+./scripts/failure_lab.sh            # 5G and 4G, one wrong setting per run, ~11 min (Open5GS running, srsRAN stopped)
+./scripts/failure_lab.sh 5g k opc   # some cases only
+```
+
+[docs/failures.md](docs/failures.md): which reject each fault gets on 5G and 4G, with labelled captures in `captures/`.
+
 ## Demo and quick test (T14)
 
 ```bash
