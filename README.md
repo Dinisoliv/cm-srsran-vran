@@ -186,6 +186,14 @@ CORE=free5gc ./scripts/start_5g.sh && CORE=free5gc ./scripts/measure.sh 5g_free5
 
 [docs/t29_free5gc.md](docs/t29_free5gc.md): the same ping and throughput as Open5GS, a slower registration (465 vs 323 ms), and the same voice jitter next to TCP without `ogstun`'s queue.
 
+### The gNB's RLC queue and the jitter next to TCP
+
+```bash
+./scripts/rlc_queue.sh     # ~30 min: 5QI 9 RLC queue at 6.2 MB (default), 1 MB, 256 KB, 64 KB
+```
+
+[docs/rlc_queue.md](docs/rlc_queue.md): the voice jitter next to a TCP download comes from the gNB's RLC queue. At 256 KB, ping during a download drops from 461 to 25 ms and voice jitter from 27.7 to 3.8 ms, with the same TCP throughput.
+
 ## Demo and quick test (T14)
 
 ```bash

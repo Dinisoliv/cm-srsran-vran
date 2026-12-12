@@ -1,0 +1,20 @@
+date=2026-12-12T18:09:39+00:00
+label=5g_rlc_queue server_ip=10.45.0.1 duration=20 reps=3 ping_count=100
+tests="ping tcp mix" udp_rates="5M 15M 30M" udp_duration=10
+mix_voice="-b 64K -l 160" mix_video="-b 5M"
+kernel=Linux 6.19.14-108.fc42.x86_64 arch=x86_64 cpus=20
+cpu_vendor=GenuineIntel cpu_model=12th Gen Intel(R) Core(TM) i7-12700H
+virt=none
+power_profile=throughput-performance
+repo_commit=8e27480
+SRSRAN_4G_TAG=release_23_11
+SRSRAN_4G_COMMIT=eea87b1d893ae58e0b08bc381730c502024ae71f
+SRSRAN_4G_CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release -DENABLE_WERROR=OFF"
+SRSRAN_PROJECT_TAG=release_25_10
+SRSRAN_PROJECT_COMMIT=d2f4b70dda8e2c557d5b05a0ac5f92dbddda19bc
+SRSRAN_PROJECT_CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release -DENABLE_ZEROMQ=ON -DENABLE_WERROR=OFF -DBUILD_TESTING=OFF"
+OPEN5GS_VERSION=2.8.0
+MONGODB_SERIES=8.0
+FREE5GC_TAG=v4.3.0
+GTP5G_TAG=v0.10.3
+GO_VERSION=1.26.12
