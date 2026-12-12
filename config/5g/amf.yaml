@@ -1,4 +1,5 @@
-# Open5GS 2.8.0 default, changed for our network: PLMN 001/01 (was 999/70) and TAC 7 (was 1), as in 4G.
+# Open5GS 2.8.0 default, changed for our network: PLMN 001/01 (was 999/70) and TAC 7 (was 1), as in 4G,
+# and slice 2 (SST 3, SD 000001) for T26.
 # Installed to /etc/open5gs by scripts/configure_open5gs.sh.
 logger:
   file:
@@ -45,6 +46,8 @@ amf:
         mnc: 01
       s_nssai:
         - sst: 1
+        - sst: 3          # T26 slice 2 (DNN iot)
+          sd: 000001
   security:
     integrity_order : [ NIA2, NIA1, NIA0 ]
     ciphering_order : [ NEA0, NEA1, NEA2 ]

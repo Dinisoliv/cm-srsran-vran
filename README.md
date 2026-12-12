@@ -129,6 +129,33 @@ Needs the SIMs (re-run `configure_open5gs.sh`) and srsUE rebuilt with our patch 
 
 [docs/5g_qos_cap.md](docs/5g_qos_cap.md) shows the AMBR in the NGAP capture and the results with and without the cap.
 
+### Two network slices (T26)
+
+```bash
+./scripts/configure_open5gs.sh   # once: slice 2 (SST 3, DNN iot, 10.46.0.0/16 on ogstun2) and its SIM
+./scripts/slices.sh              # ~10 min: UE1 on slice 1, UE2 on slice 2 capped at 5 Mbit/s, measured alone and together
+```
+
+[docs/5g_slices.md](docs/5g_slices.md) explains the setup, why srsUE cannot request a slice itself, what the core signals for each slice, and the results.
+
+### Web page and video from the core side (T20)
+
+```bash
+./scripts/web_service.sh start                          # 2.1 MB test page and a 30 s HLS video on port 8080
+SERVER_IP=10.45.0.1 ./scripts/measure_web.sh 5g         # page-load and video start-up time from the UE
+./scripts/web_service.sh stop
+```
+
+[docs/web_video.md](docs/web_video.md) has the results on 4G and 5G.
+
+### Edge vs. cloud (T25)
+
+```bash
+SERVER_IP=10.45.0.1 ./scripts/edge_cloud.sh 5g      # T20's page and video with +0, 10, 25, 50, 100 ms of delay
+```
+
+[docs/edge_cloud.md](docs/edge_cloud.md): page load goes from 0.52 s (edge) to 2.92 s (+100 ms).
+
 ## Demo and quick test (T14)
 
 ```bash

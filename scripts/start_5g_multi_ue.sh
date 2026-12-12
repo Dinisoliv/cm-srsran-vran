@@ -2,6 +2,7 @@
 # T16: 5G SA with N UEs at once (1-6, default 2). gNB (config/5g/gnb_multi_ue.yaml, 10 MHz) and N srsUEs over
 # ZMQ, joined by the GNU Radio broker (gnuradio/multi_ue_broker.py), against Open5GS. Waits for every PDU session.
 # Usage: [NUM_UES=6] ./scripts/start_5g_multi_ue.sh   (stop with ./scripts/stop_5g.sh)
+#        UE2_IMSI=<imsi> UE2_ARGS="<srsUE options>" change UE2 only (slice 2 SIM and DNN, T26: scripts/slices.sh)
 # Needs the SIMs in Open5GS (IMSI and EXTRA_IMSIS in config/5g/subscriber.env): re-run
 # ./scripts/configure_open5gs.sh (or _docker.sh) once after pulling.
 #
@@ -36,6 +37,7 @@ if [ "${#IMSIS[@]}" -lt "$NUM_UES" ]; then
   echo "NUM_UES=$NUM_UES needs $NUM_UES SIMs; config/5g/subscriber.env has ${#IMSIS[@]} (IMSI and EXTRA_IMSIS)" >&2
   exit 1
 fi
+[ -z "${UE2_IMSI:-}" ] || [ "$NUM_UES" -lt 2 ] || IMSIS[1]=$UE2_IMSI
 
 if pgrep -x 'srsepc|srsenb|srsue|gnb' >/dev/null || pgrep -f '[m]ulti_ue_broker[.]py' >/dev/null; then
   echo "srsRAN is already running; stop it with ./scripts/stop_4g.sh or ./scripts/stop_5g.sh" >&2
@@ -75,7 +77,7 @@ for i in $(seq "$NUM_UES"); do
     --rf.device_args="tx_port=tcp://127.0.0.1:2${i}01,rx_port=tcp://127.0.0.1:2${i}00,base_srate=11.52e6" \
     --rat.nr.max_nof_prb=52 --rat.nr.nof_prb=52 \
     --usim.imsi="${IMSIS[$((i - 1))]}" --usim.imei="35349006987331$i" \
-    --gw.netns="ue$i" --log.filename="/tmp/ue5g_$i.log")
+    --gw.netns="ue$i" --log.filename="/tmp/ue5g_$i.log" $([ "$i" = 2 ] && echo "${UE2_ARGS:-}"))
 done
 
 # The broker connects last, like in srsRAN's multi-UE tutorial: it needs every UE's uplink to feed the gNB.

@@ -15,26 +15,28 @@ if [ "$(uname -s)" != Linux ]; then
 fi
 
 SERVER_IP="${SERVER_IP:-10.45.0.1}"    # ogstun, the UPF's side of the UEs' sessions
+SERVER_IP_2="${SERVER_IP_2:-$SERVER_IP}"   # UE2 on slice 2 (T26) reaches the core on ogstun2, 10.46.0.1
 DURATION="${DURATION:-20}"             # seconds per iperf3 run
 REPS="${REPS:-2}"                      # runs per test
 PING_COUNT="${PING_COUNT:-50}"         # at 0.2 s interval, per UE
 RUN_DIR="${RUN_DIR:-/tmp/srsran-5g}"
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$REPO_DIR/results/5g_multi_ue/$(date +%Y%m%d-%H%M%S)"
+OUT="${OUT:-$REPO_DIR/results/5g_multi_ue/$(date +%Y%m%d-%H%M%S)}"
 in_ue() { local n=$1; shift; sudo ip netns exec "ue$n" "$@"; }
 if [ -r "$RUN_DIR/ues.txt" ]; then N=$(grep -c . "$RUN_DIR/ues.txt"); else N=2; fi
 UES=$(seq "$N")
+srv() { if [ "$1" = 2 ]; then echo "$SERVER_IP_2"; else echo "$SERVER_IP"; fi; }   # the core address UE n pings
 
 for n in $UES; do
-  in_ue "$n" ping -c 1 -W 3 "$SERVER_IP" >/dev/null ||
-    { echo "UE$n (netns ue$n) cannot reach $SERVER_IP. Is the network up (start_5g_multi_ue.sh)?" >&2; exit 1; }
+  in_ue "$n" ping -c 1 -W 3 "$(srv "$n")" >/dev/null ||
+    { echo "UE$n (netns ue$n) cannot reach $(srv "$n"). Is the network up (start_5g_multi_ue.sh)?" >&2; exit 1; }
 done
 mkdir -p "$OUT"
 
 {
   echo "date=$(date -Iseconds)"
-  echo "label=5g_multi_ue ues=$N server_ip=$SERVER_IP duration=$DURATION reps=$REPS ping_count=$PING_COUNT"
+  echo "label=5g_multi_ue ues=$N server_ip=$SERVER_IP server_ip_2=$SERVER_IP_2 duration=$DURATION reps=$REPS ping_count=$PING_COUNT"
   echo "kernel=$(uname -sr) arch=$(uname -m) cpus=$(nproc)"
   echo "cpu_vendor=$(lscpu | sed -n 's/^Vendor ID: *//p' | head -1) cpu_model=$(lscpu | sed -n 's/^Model name: *//p' | head -1)"
   virt=$(systemd-detect-virt 2>/dev/null || true); echo "virt=${virt:-none}"
@@ -45,11 +47,11 @@ mkdir -p "$OUT"
 
 for n in $UES; do
   echo "Ping UE$n: $PING_COUNT packets..."
-  in_ue "$n" ping -c "$PING_COUNT" -i 0.2 "$SERVER_IP" > "$OUT/ping_ue$n.txt"
+  in_ue "$n" ping -c "$PING_COUNT" -i 0.2 "$(srv "$n")" > "$OUT/ping_ue$n.txt"
 done
 
 # One iperf3 server per UE: a server handles one test at a time.
-for n in $UES; do iperf3 -s -B "$SERVER_IP" -p "520$n" -D --pidfile "$OUT/.iperf3_$n.pid"; done
+for n in $UES; do iperf3 -s -B "$(srv "$n")" -p "520$n" -D --pidfile "$OUT/.iperf3_$n.pid"; done
 trap 'for n in $UES; do kill "$(cat "$OUT/.iperf3_$n.pid")" 2>/dev/null; rm -f "$OUT/.iperf3_$n.pid"; done' EXIT
 sleep 1
 
@@ -57,7 +59,7 @@ run() {    # ue dir file: one iperf3 client in the UE's namespace
   local n=$1 dir=$2 file=$3 flag=()
   [ "$dir" = dl ] && flag=(-R)
   # iperf3 exits non-zero on failure but still writes the error into the JSON; keep going.
-  in_ue "$n" iperf3 -c "$SERVER_IP" -p "520$n" -t "$DURATION" -J "${flag[@]}" > "$file" || true
+  in_ue "$n" iperf3 -c "$(srv "$n")" -p "520$n" -t "$DURATION" -J "${flag[@]}" > "$file" || true
 }
 
 for rep in $(seq "$REPS"); do
