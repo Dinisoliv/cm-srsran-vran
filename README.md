@@ -175,6 +175,15 @@ SPLIT=1 ./scripts/start_5g.sh    # the same cell as srscu (cu.yaml) + srsdu (du.
 
 [docs/cu_du_split.md](docs/cu_du_split.md) explains the split, walks through the F1AP messages, and compares the two: the same ping and throughput, and about 12% more CPU.
 
+### Voice in its own QoS flow (T34)
+
+```bash
+./scripts/voice_qos.sh on      # downlink UDP from port 5201 in a 5QI 1 flow (needs build_srsran4g.sh for the srsUE patch)
+./scripts/voice_qos.sh off
+```
+
+[docs/t34_voice_qos.md](docs/t34_voice_qos.md): voice jitter next to a TCP download drops from 22.8 to 2.1 ms.
+
 ## Demo and quick test (T14)
 
 ```bash
