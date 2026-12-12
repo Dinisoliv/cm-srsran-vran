@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# T16: throughput per UE with 2 UEs in one 5G cell, each UE alone and both at the same time.
-# Usage: ./scripts/start_5g_multi_ue.sh && ./scripts/measure_multi_ue.sh
-# Output: results/5g_multi_ue/<timestamp>/  ping_ue{1,2}.txt, iperf_<alone|both>_ue<n>_<dl|ul>_<rep>.json,
+# T16: TCP throughput per UE with N UEs in one 5G cell, each UE alone and all at the same time.
+# Usage: [NUM_UES=3] ./scripts/start_5g_multi_ue.sh && ./scripts/measure_multi_ue.sh
+# The UEs are the ones start_5g_multi_ue.sh started ($RUN_DIR/ues.txt; 2 if that file is missing).
+# Output: results/5g_multi_ue/<timestamp>/  ping_ue<n>.txt, iperf_<alone|all>_ue<n>_<dl|ul>_<rep>.json
+#         (results from before N UEs call the "all" test "both"),
 #         gnb_metrics.txt (the gNB's per-UE table), meta.txt, summary.csv
 #
 # DL = core -> UE (iperf3 -R), UL = UE -> core. Each UE talks to its own iperf3 server port on the UPF side.
@@ -21,8 +23,10 @@ RUN_DIR="${RUN_DIR:-/tmp/srsran-5g}"
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$REPO_DIR/results/5g_multi_ue/$(date +%Y%m%d-%H%M%S)"
 in_ue() { local n=$1; shift; sudo ip netns exec "ue$n" "$@"; }
+if [ -r "$RUN_DIR/ues.txt" ]; then N=$(grep -c . "$RUN_DIR/ues.txt"); else N=2; fi
+UES=$(seq "$N")
 
-for n in 1 2; do
+for n in $UES; do
   in_ue "$n" ping -c 1 -W 3 "$SERVER_IP" >/dev/null ||
     { echo "UE$n (netns ue$n) cannot reach $SERVER_IP. Is the network up (start_5g_multi_ue.sh)?" >&2; exit 1; }
 done
@@ -30,23 +34,23 @@ mkdir -p "$OUT"
 
 {
   echo "date=$(date -Iseconds)"
-  echo "label=5g_multi_ue ues=2 server_ip=$SERVER_IP duration=$DURATION reps=$REPS ping_count=$PING_COUNT"
+  echo "label=5g_multi_ue ues=$N server_ip=$SERVER_IP duration=$DURATION reps=$REPS ping_count=$PING_COUNT"
   echo "kernel=$(uname -sr) arch=$(uname -m) cpus=$(nproc)"
   echo "cpu_vendor=$(lscpu | sed -n 's/^Vendor ID: *//p' | head -1) cpu_model=$(lscpu | sed -n 's/^Model name: *//p' | head -1)"
   virt=$(systemd-detect-virt 2>/dev/null || true); echo "virt=${virt:-none}"
   echo "repo_commit=$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
-  echo "cell=10 MHz (52 PRB), config/5g/gnb_multi_ue.yaml, GNU Radio broker gnuradio/multi_ue_broker.grc"
+  echo "cell=10 MHz (52 PRB), config/5g/gnb_multi_ue.yaml, GNU Radio broker gnuradio/multi_ue_broker.py"
   grep -v '^#' "$REPO_DIR/config/versions.env"
 } > "$OUT/meta.txt"
 
-for n in 1 2; do
+for n in $UES; do
   echo "Ping UE$n: $PING_COUNT packets..."
   in_ue "$n" ping -c "$PING_COUNT" -i 0.2 "$SERVER_IP" > "$OUT/ping_ue$n.txt"
 done
 
 # One iperf3 server per UE: a server handles one test at a time.
-for n in 1 2; do iperf3 -s -B "$SERVER_IP" -p "520$n" -D --pidfile "$OUT/.iperf3_$n.pid"; done
-trap 'for n in 1 2; do kill "$(cat "$OUT/.iperf3_$n.pid")" 2>/dev/null; rm -f "$OUT/.iperf3_$n.pid"; done' EXIT
+for n in $UES; do iperf3 -s -B "$SERVER_IP" -p "520$n" -D --pidfile "$OUT/.iperf3_$n.pid"; done
+trap 'for n in $UES; do kill "$(cat "$OUT/.iperf3_$n.pid")" 2>/dev/null; rm -f "$OUT/.iperf3_$n.pid"; done' EXIT
 sleep 1
 
 run() {    # ue dir file: one iperf3 client in the UE's namespace
@@ -58,15 +62,15 @@ run() {    # ue dir file: one iperf3 client in the UE's namespace
 
 for rep in $(seq "$REPS"); do
   for dir in dl ul; do
-    for n in 1 2; do
+    for n in $UES; do
       echo "Run $rep/$REPS, $dir: UE$n alone (${DURATION}s)..."
       run "$n" "$dir" "$OUT/iperf_alone_ue${n}_${dir}_${rep}.json"
       sleep 2
     done
-    echo "Run $rep/$REPS, $dir: UE1 and UE2 together (${DURATION}s)..."
-    run 1 "$dir" "$OUT/iperf_both_ue1_${dir}_${rep}.json" &
-    run 2 "$dir" "$OUT/iperf_both_ue2_${dir}_${rep}.json"
-    wait
+    echo "Run $rep/$REPS, $dir: all $N UEs together (${DURATION}s)..."
+    pids=()
+    for n in $UES; do run "$n" "$dir" "$OUT/iperf_all_ue${n}_${dir}_${rep}.json" & pids+=($!); done
+    wait "${pids[@]}"
     sleep 2
   done
 done
@@ -74,12 +78,12 @@ done
 # The gNB prints one metrics row per UE per second; keep them with the results.
 [ -r "$RUN_DIR/gnb.out" ] && cp "$RUN_DIR/gnb.out" "$OUT/gnb_metrics.txt"
 
-python3 - "$OUT" <<'EOF'
+python3 - "$OUT" "$N" <<'EOF'
 import csv, glob, json, os, re, sys
 from collections import defaultdict
-out = sys.argv[1]
+out, nues = sys.argv[1], int(sys.argv[2])
 rows = []
-for n in (1, 2):
+for n in range(1, nues + 1):
     ping = open(os.path.join(out, f"ping_ue{n}.txt")).read()
     loss = re.search(r"([\d.]+)% packet loss", ping)
     rtt = re.search(r"= ([\d.]+)/([\d.]+)/([\d.]+)/([\d.]+) ms", ping)
@@ -87,7 +91,8 @@ for n in (1, 2):
     rows.append(("ping", f"ue{n}", "", "", "rtt_avg_ms", rtt.group(2) if rtt else ""))
 mbps = defaultdict(list)
 for path in sorted(glob.glob(os.path.join(out, "iperf_*.json"))):
-    test, ue, d, rep = re.search(r"iperf_(alone|both)_(ue\d)_(dl|ul)_(\d+)\.json", path).groups()
+    test, ue, d, rep = re.search(r"iperf_(alone|all|both)_(ue\d)_(dl|ul)_(\d+)\.json", path).groups()
+    test = "all" if test == "both" else test   # results from the 2-UE version
     text = open(path).read()
     if "{" not in text:   # iperf3 died without writing its JSON
         rows.append((test, ue, d, rep, "error", "no output"))
@@ -105,11 +110,15 @@ with open(os.path.join(out, "summary.csv"), "w", newline="") as f:
     w.writerow(("test", "ue", "dir", "rep", "metric", "value"))
     w.writerows(rows)
 avg = lambda k: sum(mbps[k]) / len(mbps[k]) if mbps[k] else float("nan")
-print(f"\n{'Mbit/s (mean)':<14}{'UE1 alone':>11}{'UE2 alone':>11}{'UE1 both':>10}{'UE2 both':>10}{'sum both':>10}")
+ues = [f"ue{n}" for n in range(1, nues + 1)]
+print(f"\n{'Mbit/s (mean)':<14}" + "".join(f"{u.upper() + ' alone':>11}" for u in ues)
+      + "".join(f"{u.upper() + ' all':>9}" for u in ues) + f"{'sum all':>9}")
 for d in ("dl", "ul"):
-    a1, a2, b1, b2 = avg(("alone", "ue1", d)), avg(("alone", "ue2", d)), avg(("both", "ue1", d)), avg(("both", "ue2", d))
-    print(f"{d.upper():<14}{a1:>11.1f}{a2:>11.1f}{b1:>10.1f}{b2:>10.1f}{b1 + b2:>10.1f}")
-for r in rows[:4]:
+    alone = [avg(("alone", u, d)) for u in ues]
+    together = [avg(("all", u, d)) for u in ues]
+    print(f"{d.upper():<14}" + "".join(f"{v:>11.1f}" for v in alone) + "".join(f"{v:>9.1f}" for v in together)
+          + f"{sum(together):>9.1f}")
+for r in rows[:2 * nues]:
     print(f"{r[0]} {r[1]} {r[4]}: {r[5]}")
 EOF
 echo "Results: $OUT"
