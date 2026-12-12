@@ -2,13 +2,15 @@
 # T25: edge vs. cloud. The same server (web_service.sh) seen through more and more delay, as if it moved from
 # the operator's edge to a cloud data centre further away. For each delay, measure_web.sh measures ping,
 # page load and video start-up from the UE. The network must be up.
-# Usage: ./scripts/edge_cloud.sh <label>     e.g.  ./scripts/start_5g.sh && SERVER_IP=10.45.0.1 ./scripts/edge_cloud.sh 5g
+# Usage: ./scripts/edge_cloud.sh <label>     e.g.  ./scripts/start_5g.sh && ./scripts/edge_cloud.sh 5g
+#                                                   ./scripts/start_4g.sh && ./scripts/edge_cloud.sh 4g
 # Settings: DELAYS (default "0 10 25 50 100", ms added to the round trip), REPS (default 10, per delay)
 # Output: results/edge_cloud/<label>/<timestamp>/  delay_<ms>ms/ (measure_web.sh output), summary.csv
 #
-# tc netem delays every packet that leaves ogstun towards the UE (downlink), so each round trip between the
+# tc netem delays every packet that leaves $DEV towards the UE (downlink), so each round trip between the
 # UE and the core-side server grows by the delay. The UE's own traffic and the radio are not changed.
-# 4G on srsEPC uses srs_spgw_sgi instead: DEV=srs_spgw_sgi.
+# The label picks the network: 5g* -> ogstun and server 10.45.0.1; anything else -> 4G on srsEPC,
+# srs_spgw_sgi and 172.16.0.1 (with CORE=open5gs: ogstun and 10.45.0.1). DEV and SERVER_IP override.
 set -euo pipefail
 
 if [ "$(uname -s)" != Linux ]; then
@@ -17,11 +19,19 @@ if [ "$(uname -s)" != Linux ]; then
 fi
 LABEL="${1:?usage: $0 <label>   (e.g. 5g)}"
 DELAYS="${DELAYS:-0 10 25 50 100}"
-DEV="${DEV:-ogstun}"
+case "$LABEL" in
+  5g*) DEV="${DEV:-ogstun}"; SERVER_IP="${SERVER_IP:-10.45.0.1}" ;;
+  *) if [ "${CORE:-srsepc}" = open5gs ]; then DEV="${DEV:-ogstun}"; SERVER_IP="${SERVER_IP:-10.45.0.1}"
+     else DEV="${DEV:-srs_spgw_sgi}"; SERVER_IP="${SERVER_IP:-172.16.0.1}"; fi ;;
+esac
+export SERVER_IP
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$REPO_DIR/results/edge_cloud/$LABEL/$(date +%Y%m%d-%H%M%S)"
 
 ip link show "$DEV" >/dev/null || { echo "No interface $DEV; is the network up?" >&2; exit 1; }
+# Check before creating the results folder, so a run against a network that is down leaves nothing behind.
+sudo ip netns exec "${UE_NETNS:-ue1}" ping -c 1 -W 3 "$SERVER_IP" >/dev/null ||
+  { echo "UE in netns ${UE_NETNS:-ue1} cannot reach $SERVER_IP. Is the $LABEL network up?" >&2; exit 1; }
 # Put the interface back as it was (start_5g.sh leaves fq_codel as the root queue) on exit, also on Ctrl-C.
 trap 'sudo tc qdisc del dev "$DEV" root 2>/dev/null || true' EXIT
 

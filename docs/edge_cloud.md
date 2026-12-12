@@ -6,7 +6,7 @@ Where the server sits matters as much as the radio. With multi-access edge compu
 
 ```bash
 ./scripts/start_5g.sh
-SERVER_IP=10.45.0.1 ./scripts/edge_cloud.sh 5g_20mhz     # DELAYS="0 10 25 50 100" by default
+./scripts/edge_cloud.sh 5g_20mhz                          # DELAYS="0 10 25 50 100" by default
 ./scripts/stop_5g.sh
 ```
 
