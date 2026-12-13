@@ -18,6 +18,7 @@ fi
 
 # Our fixes to srsRAN 4G (config/patches/srsran4g_*.patch), applied once. srsran4g_nr_multi_ue.patch makes
 # 5G srsUEs pick a random preamble and RRC identity, so several UEs can share a cell (T16).
+# srsran4g_nr_extra_drb.patch lets srsUE accept a second, non-default DRB, for an extra QoS flow (T34).
 for p in "$REPO_DIR"/config/patches/srsran4g_*.patch; do
   if git -C "$SRC" apply --reverse --check "$p" 2>/dev/null; then
     echo "Already applied: $(basename "$p")"

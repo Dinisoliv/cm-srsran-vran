@@ -196,6 +196,15 @@ CORE=free5gc ./scripts/start_5g.sh && CORE=free5gc ./scripts/measure.sh 5g_free5
 
 Since 13 Dec, `config/5g` uses 256 KB by default (a `qos:` block at the end of `gnb.yaml`, `gnb_multi_ue.yaml`, `cu.yaml`, `du.yaml`). 5G results from before then (T10–T29) used the 6.2 MB queue: same throughput, but much more delay and jitter under load. `./scripts/rlc_queue.sh 6172672` runs the old queue.
 
+### Voice in its own QoS flow (T34)
+
+```bash
+./scripts/voice_qos.sh on      # downlink UDP from port 5201 in a 5QI 1 flow (needs build_srsran4g.sh for the srsUE patch)
+./scripts/voice_qos.sh off
+```
+
+[docs/t34_voice_qos.md](docs/t34_voice_qos.md): voice jitter next to a TCP download drops from 22.8 to 2.1 ms.
+
 ## Demo and quick test (T14)
 
 ```bash
