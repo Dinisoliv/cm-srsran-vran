@@ -345,14 +345,22 @@ def t29_free5gc():
 
     def v(keys):
         return {n: [mean(m, *k) for k in keys] for n, m in zip(names, (o, f))}
-    fig = panels("Two 5G cores, same RAN: the same data plane; free5GC spends ~4× longer in signalling "
-                 "(NRF discovery + OAuth2)", names, [C2, C3], [
+    # Core time per registration (analysis/t29_signalling.py). Fedora: one cold capture per core (T29's, in
+    # captures/5g/; values from docs/t29_free5gc.md). Ubuntu: 1 cold + 4 warm registrations per core, one session.
+    sig = defaultdict(list)
+    for r in rows("results/t29_signalling/ubuntu/summary.csv"):
+        sig[(r["core"], r["state"])].append(float(r["core_ms"]))
+    cores = ("open5gs", "free5gc")
+    signalling = {n: [fed, sig[(c, "cold")][0], statistics.mean(sig[(c, "warm")])]
+                  for n, c, fed in zip(names, cores, (38.6, 161.7))}
+    fig = panels("Two 5G cores, same RAN: the same data plane; free5GC's signalling takes 4–9× longer on a cold "
+                 "start, ~2.3× warm", names, [C2, C3], [
         ("TCP", "Mbit/s", ["Downlink", "Uplink"], v([("tcp_dl", "mbps"), ("tcp_ul", "mbps")])),
         ("Delay", "ms", ["Ping", "Voice jitter\nnext to TCP"], v([("ping", "rtt_avg_ms"), ("mix_voice_tcp", "jitter_ms")])),
-        # Core processing time during registration + PDU session, from the captures (docs/t29_free5gc.md).
-        ("Core signalling time\n(first UE after start,\none capture each)", "ms", ["Register +\nsession"], {names[0]: [38.6], names[1]: [161.7]})])
-    save(fig, "t29_free5gc", "results/5g/20261212-172429, results/5g_free5gc/20261212-173522; signalling times "
-                             "from docs/t29_free5gc.md (T29, Fedora PC)")
+        ("Time in the core per registration", "ms",
+         ["Cold\n(Fedora)", "Cold\n(Ubuntu)", "Warm\n(Ubuntu, mean of 4)"], signalling)], fmt="{:.0f}")
+    save(fig, "t29_free5gc", "data plane: results/5g/20261212-172429, results/5g_free5gc/20261212-173522 (Fedora PC); "
+                             "signalling: captures/5g/ (Fedora), results/t29_signalling/ubuntu/ (analysis/t29_signalling.py)")
 
 
 # Environments: the same measure.sh baseline (4G, srsEPC, 10 MHz, 3 x 20 s) on each team PC. The Fedora runs

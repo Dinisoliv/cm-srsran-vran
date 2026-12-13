@@ -23,7 +23,7 @@ Needs Python 3 with matplotlib and numpy. A chart whose data is not in the check
 | `t26_slices` | QoS | Two slices: slice 2 held at 5 Mbit/s, slice 1 gets the rest | `results/slices/` |
 | `t25_edge_cloud` | Services | Page load and video start against added delay, 4G and 5G on one PC | `results/edge_cloud/*/20261213-*` |
 | `t22_cu_du` | Open RAN | One gNB vs CU + DU: same service, more CPU | `results/cu_du_split/` |
-| `t29_free5gc` | Two 5G cores | Open5GS vs free5GC: same data plane, 4× the signalling time (first registration, one capture each) | `results/5g/20261212-172429`, `results/5g_free5gc/`, `docs/t29_free5gc.md` |
+| `t29_free5gc` | Two 5G cores | Open5GS vs free5GC: same data plane; signalling time cold (2 PCs) and warm | `results/5g/20261212-172429`, `results/5g_free5gc/`, `results/t29_signalling/ubuntu/` |
 | `reproducibility` | Reproducibility | The same 4G baseline on four PCs (Mac VM, Ubuntu native, Ubuntu with the Docker setup, Fedora) and in powersave | `results/4g/` |
 
 ## Backup slides
@@ -43,7 +43,7 @@ Needs Python 3 with matplotlib and numpy. A chart whose data is not in the check
 - Three charts take their numbers from a doc, not a results file: T13 (ping read from the terminal), T17 (one gNB metrics line per noise level, with the stale lines after a link loss left out) and the T10 uplink-gain fix. The chart's source line says so.
 - Runs from different PCs are compared on purpose in `reproducibility`. In `voice_jitter` only the RLC-queue bar comes from another PC (Fedora, T29); the other three are from one PC. Every other chart compares runs taken on one PC in one session.
 - `voice_jitter`'s 4G run has 2 valid voice-with-TCP runs: the first one's iperf3 client lost its connection.
-- `voice_jitter` and `t29_free5gc` use data from the T29 branch (`results/rlc_queue/`, `results/5g_free5gc/`) until it is merged.
+- `analysis/t29_signalling.py <pcap> <core> ...` times each registration in a core capture and writes the `summary.csv` that `t29_free5gc` reads. It needs tshark; the chart does not.
 - Colours follow the entity: 4G blue and 5G orange everywhere; the other comparisons take the next colours of the same validated palette in a fixed order.
 
 ## Remarks for the slides
