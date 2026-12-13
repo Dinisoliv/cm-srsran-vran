@@ -19,4 +19,6 @@ for p in srsue srsenb srsepc; do
   echo "$p still running after 20s, killing." >&2
   sudo pkill -KILL -x "$p"
 done
+# T33: remove the UEs' Internet access (NAT, forwarding, routes) if internet.sh set it up.
+"$(dirname "$0")/internet.sh" off
 echo "Stopped."

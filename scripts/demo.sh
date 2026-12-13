@@ -2,7 +2,8 @@
 # T14: live demo. Starts the network with one command, then shows it in a tmux layout: the cell's console
 # (per-UE metrics, one row per second), the UE console, the core's log, and a shell inside each UE
 # that is already pinging the core.
-# Usage: ./scripts/demo.sh [5g|4g|multi]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
+# Usage: ./scripts/demo.sh [5g|4g|multi] [--internet]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
+#        --internet: the UEs also reach the Internet (internet.sh, T33); the UE shells show a curl to try
 #        ./scripts/demo.sh stop            closes the layout and stops the network
 # In tmux: Ctrl-b then an arrow key moves between panes, Ctrl-b z zooms one, Ctrl-b d leaves it running.
 # Run `tmux attach -t demo` to come back.
@@ -16,6 +17,9 @@ command -v tmux >/dev/null || { echo "tmux is missing: sudo apt install tmux (or
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 MODE="${1:-5g}"
+INTERNET="${2:-}"
+[ "$MODE" = --internet ] && { MODE=5g; INTERNET=--internet; }
+case "$INTERNET" in ""|--internet) ;; *) echo "usage: $0 [5g|4g|multi|stop] [--internet]" >&2; exit 1 ;; esac
 SESSION=demo
 IPERF_PID=/tmp/demo_iperf3_   # + UE number + .pid
 
@@ -43,6 +47,7 @@ case "$MODE" in
 esac
 
 "$REPO_DIR/scripts/$START"
+[ -n "$INTERNET" ] && "$REPO_DIR/scripts/internet.sh" on
 
 # One iperf3 server per UE on the core side (port 520n), so the UE shells can run throughput tests at the
 # same time: a server handles one test at a time.
@@ -60,6 +65,7 @@ CELL=$([ "$MODE" = 4g ] && echo enb || echo gnb)
 
 ue_shell() {   # n: a root shell in the UE's namespace that starts with a ping; Ctrl-C stops the ping only
   local hint="echo; echo 'UE$1 shell (netns ue$1). Try:  iperf3 -c $SERVER_IP -p 520$1 -t 10 -R  (download), without -R (upload)'"
+  [ -n "$INTERNET" ] && hint="$hint; echo 'Internet:  curl -sI https://example.com  (HTTP headers of a real web page)'"
   echo "trap : INT; $hint; sudo ip netns exec ue$1 ping $SERVER_IP; $hint; exec sudo ip netns exec ue$1 bash"
 }
 
