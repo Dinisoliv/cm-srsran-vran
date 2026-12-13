@@ -15,6 +15,7 @@ Needs Python 3 with matplotlib and numpy. A chart whose data is not in the check
 | Chart | Slide | Shows | Data |
 |---|---|---|---|
 | `t15_4g_vs_5g` | 4G vs 5G | TCP throughput at 5, 10 and 20 MHz: the bandwidth decides | `results/t15/` |
+| `t15_5g_potential` | 4G vs 5G | Calculated peak rates (TBS formula, `analysis/tbs.py`): the measured 5G downlink, then each limit of srsUE removed, 4G like for like, and a real 100 MHz cell | `results/t15/`, TS 38.214 / 36.213 |
 | `t13_latency_sr` | Latency | Ping with a 20 ms and a 5 ms scheduling-request period | `docs/radio_layers.md` (read by hand) |
 | `t17_noise` | Link adaptation | MCS and throughput against SNR; downlink with OLLA cap 4 and 15 | `docs/t17_channel_noise.md` (tables from `results/t17_noise/`) |
 | `t16_saturation` | Many UEs | Delivered vs offered rate and ping as UEs are added | `results/5g_saturation/equal/` |
@@ -50,4 +51,4 @@ Needs Python 3 with matplotlib and numpy. A chart whose data is not in the check
 ## Remarks for the slides
 
 - **4G vs 5G (`t15_4g_vs_5g`).** The comparison is fair (same PC, bandwidth and MCS, no errors), but limited: it compares what this setup can do, not the two technologies. 5G's downlink is lower here because srsUE needs the fallback grant format (DCI 1_0, only the 96 RBs of CORESET#0 at 20 MHz) and the slot carries 3 DMRS symbols. With the full band and 1 DMRS symbol the TBS formula gives 84 Mbit/s, above 4G's 75 (docs/t15_radio_experiments.md). What makes real 5G faster cannot be used with srsUE over ZMQ: carriers wider than 20 MHz, 256-QAM, MIMO. Say this on the slide, not only when asked.
-- A calculated chart (measured 5G rate, then each missing feature added with the TBS formula, up to a real 100 MHz cell) could show this. It would be calculated, not measured, and must say so. Not made yet.
+- `t15_5g_potential` shows this: the measured 5G rate, then each missing feature added with the TBS formula (TS 38.214), which reproduces T15's measured block exactly. Without srsUE's limits the 20 MHz 5G cell carries 84 Mbit/s on one layer against 4G's 75, and 168 against 150 on two. The bars after the first are calculated (hatched), and they are peaks, not real-world throughput.

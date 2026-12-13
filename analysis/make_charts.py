@@ -72,6 +72,56 @@ def t15_4g_vs_5g():
 
 
 @chart
+def t15_5g_potential():
+    """What the 5G downlink would carry with the features srsUE over ZMQ cannot use: calculated with the TS 38.214
+    TBS formula (analysis/tbs.py), which reproduces T15's measured transport block. Calculated bars are hatched."""
+    from tbs import LTE_20MHZ_1LAYER_BITS, LTE_20MHZ_2LAYER_BITS, steps
+    r = {x["run"]: x for x in rows("results/t15/20261209-175506/summary.csv")}
+    left_steps, right_steps = steps()
+    left_steps[0] = (left_steps[0][0], float(r["5g_bw20"]["dl_mac_mbps"]), "measured")
+    fig, axes = plt.subplots(1, 2, figsize=(15, 6), gridspec_kw={"width_ratios": [1.4, 1]})
+
+    def hbar(ax, y, v, color, kind):
+        calc = kind == "calc"
+        ax.barh(y, v, 0.7, color="#fcfcfb" if calc else color, edgecolor=color, hatch="///" if calc else None,
+                linewidth=1.5)
+        ax.annotate(f"{v:.0f}", (v, y), xytext=(4, 0), textcoords="offset points", va="center", fontsize=10,
+                    color=INK2)
+
+    def panel(ax, bars, title, xlabel):
+        ys = np.arange(len(bars))[::-1]
+        for y, (lbl, v, k, c) in zip(ys, bars):
+            hbar(ax, y, v, c, k)
+        ax.set_yticks(ys, [b[0] for b in bars], fontsize=9)
+        ax.set_xlabel(xlabel)
+        ax.set_title(title, fontsize=12)
+        ax.grid(axis="x")
+        ax.grid(axis="y", visible=False)
+        ax.margins(x=0.13)
+
+    # Left: like for like with 4G (64-QAM, 20 MHz): 1 layer, then 2 layers.
+    lte1 = ("4G measured (T15): 100 PRB, 64-QAM, 1 layer", float(r["4g_bw20"]["dl_mac_mbps"]), "measured", C1)
+    lte2 = ("4G calculated: 2 MIMO layers (TS 36.213)", LTE_20MHZ_2LAYER_BITS / 1000, "calc", C1)
+    nr = [(lbl, v, k, C2) for lbl, v, k in left_steps]
+    panel(axes[0], nr[:4] + [lte1] + nr[4:] + [lte2], "20 MHz, 64-QAM: 5G without srsUE's limits vs 4G",
+          "Downlink MAC rate, Mbit/s (MCS 28, top of the 64-QAM table)")
+    # Right: what 5G adds on top. 256-QAM and 4 layers exist in LTE-Advanced too; the 100 MHz carrier does not.
+    panel(axes[1], [(lbl, v, "calc", C2) for lbl, v in right_steps], "Beyond: 256-QAM, 4 layers, 100 MHz",
+          "Mbit/s, peak, every slot downlink")
+    from matplotlib.patches import Patch
+    axes[0].legend(handles=[Patch(facecolor=INK2, edgecolor=INK2, label="Measured"),
+                            Patch(facecolor="#fcfcfb", edgecolor=INK2, hatch="///", label="Calculated (TBS formula)")],
+                   loc="upper right", fontsize=10)
+    fig.suptitle("Our 5G downlink is limited by srsUE and ZMQ, not by 5G. Peak rates from the 3GPP TBS formula, which gives "
+                 "exactly T15's\nmeasured block (7941 bytes). 256-QAM and 4 layers also exist in LTE-Advanced; the "
+                 "100 MHz carrier is 5G's own",
+                 x=0.01, ha="left", fontsize=12)
+    save(fig, "t15_5g_potential", "measured: results/t15/20261209-175506 (MAC rate); calculated: analysis/tbs.py "
+                                  "(TS 38.214 5.1.3.2, TS 36.213 7.1.7.2). n78 is TDD: a real cell gives ~70-80% "
+                                  "of this, minus control overhead")
+
+
+@chart
 def t15_mcs_cap():
     """T15: TCP throughput when the scheduler's maximum MCS is capped, 10 MHz cells."""
     r = {x["run"]: x for x in rows("results/t15/20261209-175506/summary.csv")}
