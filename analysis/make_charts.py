@@ -277,6 +277,35 @@ def voice_jitter():
 
 
 @chart
+def rlc_queue():
+    """T29's sweep of the gNB's RLC queue for 5QI 9: throughput, delay under load, voice jitter and video loss."""
+    r = sorted(rows("results/rlc_queue/20261212-175431/summary.csv"), key=lambda x: int(x["queue_bytes"]))
+    labels = ["64 KB", "256 KB", "1 MB", "6.2 MB\n(srsRAN default)"]
+    x = np.arange(len(r))
+    parts = [("TCP download", "Mbit/s", "tcp_dl_mbps", "{:.0f}"),
+             ("Ping during a TCP download", "ms", "ping_load_avg_ms", "{:.0f}"),
+             ("Voice jitter next to TCP", "ms", "voice_tcp_jitter_ms", "{:.1f}"),
+             ("Video (5 Mbit/s) loss next to TCP", "%", "video_tcp_loss_pct", "{:.2f}")]
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4.8))
+    for ax, (title, unit, key, fmt) in zip(axes, parts):
+        v = [float(q[key]) for q in r]
+        ax.plot(x, v, marker="o", color=C5)
+        ax.plot(x[1], v[1], marker="o", markersize=13, color=C5, markerfacecolor="none", markeredgewidth=2)
+        for xi, vi in zip(x, v):
+            ax.annotate(fmt.format(vi), (xi, vi), xytext=(-10, 10), textcoords="offset points", ha="right",
+                        fontsize=10, color=INK2)
+        ax.set_xticks(x, labels, fontsize=9)
+        ax.set_xlabel("RLC queue limit")
+        ax.set_ylabel(unit)
+        ax.set_title(title, fontsize=12)
+        ax.set_ylim(0, max(v) * 1.2)
+    fig.suptitle("The jitter is the gNB's RLC queue: 256 KB (circled) keeps the throughput and cuts the delay; "
+                 "smaller queues cost throughput, any small queue drops UDP", x=0.01, ha="left", fontsize=12)
+    save(fig, "rlc_queue", "results/rlc_queue/20261212-175431 (T29, rlc_queue.sh, Fedora PC, 5G 20 MHz; "
+                           "3 runs per measure.sh value, 100 pings under load)")
+
+
+@chart
 def t25_edge_cloud():
     """T25: page load and video start against added core delay, 4G and 5G."""
     fig, axes = plt.subplots(1, 2, figsize=(12, 5), sharex=True)

@@ -20,6 +20,7 @@ Needs Python 3 with matplotlib and numpy. A chart whose data is not in the check
 | `t16_saturation` | Many UEs | Delivered vs offered rate and ping as UEs are added | `results/5g_saturation/equal/` |
 | `t16_priority` | Many UEs | UE1 with ARP 1 keeps its rate and delay past saturation | `results/5g_saturation/` |
 | `voice_jitter` | QoS | Voice jitter next to TCP, mean and min–max of 3 runs: 4G, 5G one flow, 256 KB RLC queue, 5QI 1 flow | `results/4g/20261213-151846`, `results/t34_voice_qos/`, `results/rlc_queue/` |
+| `rlc_queue` | QoS | The gNB's RLC queue size against TCP throughput, ping under load, voice jitter and video loss (6.2 MB to 64 KB) | `results/rlc_queue/20261212-175431` |
 | `t26_slices` | QoS | Two slices: slice 2 held at 5 Mbit/s, slice 1 gets the rest | `results/slices/` |
 | `t25_edge_cloud` | Services | Page load and video start against added delay, 4G and 5G on one PC | `results/edge_cloud/*/20261213-*` |
 | `t22_cu_du` | Open RAN | One gNB vs CU + DU: same service, more CPU | `results/cu_du_split/` |
