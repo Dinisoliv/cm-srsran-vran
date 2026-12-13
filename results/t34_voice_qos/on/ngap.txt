@@ -1,25 +1,25 @@
     1   0.000000              →              NGAP 61 NGSetupRequest
-    2   0.009548              →              NGAP 59 NGSetupResponse
-    3   1.951022              →              NGAP/NAS-5GS 70 InitialUEMessage, Registration request
-    4   1.967684              →              NGAP/NAS-5GS 66 DownlinkNASTransport, Authentication request
-    5   1.994684              →              NGAP/NAS-5GS 64 UplinkNASTransport, Authentication response
-    6   2.002733              →              NGAP/NAS-5GS 43 DownlinkNASTransport, Security mode command
-    7   2.040525              →              NGAP/NAS-5GS 99 UplinkNASTransport
-    8   2.060988              →              NGAP/NAS-5GS 149 InitialContextSetupRequest
-    9   2.129354              →              NGAP 19 InitialContextSetupResponse
-   10   2.129442              →              NGAP 54 UERadioCapabilityInfoIndication
-   11   2.173823              →              NGAP/NAS-5GS 53 UplinkNASTransport
-   12   2.173884              →              NGAP/NAS-5GS 78 UplinkNASTransport
-   13   2.251520              →              NGAP/NAS-5GS 75 DownlinkNASTransport
-   14   2.275489              →              NGAP/NAS-5GS 160 PDUSessionResourceSetupRequest
-   15   2.279091              →              NGAP/NAS-5GS 122 PDUSessionResourceModifyRequest
-   16   2.363135              →              NGAP 40 PDUSessionResourceSetupResponse
-   17   2.406526              →              NGAP 30 PDUSessionResourceModifyResponse
-   18   2.406567              →              NGAP/NAS-5GS 53 UplinkNASTransport
-   19 140.123687              →              NGAP 23 NGReset
-   20 140.128563              →              NGAP 16 NGResetAcknowledge
+    2   0.006148              →              NGAP 59 NGSetupResponse
+    3   1.420747              →              NGAP/NAS-5GS 70 InitialUEMessage, Registration request
+    4   1.425544              →              NGAP/NAS-5GS 66 DownlinkNASTransport, Authentication request
+    5   1.479277              →              NGAP/NAS-5GS 64 UplinkNASTransport, Authentication response
+    6   1.488933              →              NGAP/NAS-5GS 43 DownlinkNASTransport, Security mode command
+    7   1.529811              →              NGAP/NAS-5GS 99 UplinkNASTransport
+    8   1.541101              →              NGAP/NAS-5GS 149 InitialContextSetupRequest
+    9   1.593581              →              NGAP 19 InitialContextSetupResponse
+   10   1.593639              →              NGAP 54 UERadioCapabilityInfoIndication
+   11   1.636087              →              NGAP/NAS-5GS 53 UplinkNASTransport
+   12   1.636095              →              NGAP/NAS-5GS 78 UplinkNASTransport
+   13   1.715683              →              NGAP/NAS-5GS 75 DownlinkNASTransport
+   14   1.724037              →              NGAP/NAS-5GS 160 PDUSessionResourceSetupRequest
+   15   1.725223              →              NGAP/NAS-5GS 122 PDUSessionResourceModifyRequest
+   16   1.767562              →              NGAP 40 PDUSessionResourceSetupResponse
+   17   1.810183              →              NGAP 30 PDUSessionResourceModifyResponse
+   18   1.810200              →              NGAP/NAS-5GS 53 UplinkNASTransport
+   19 802.245872              →              NGAP 23 NGReset
+   20 802.249015              →              NGAP 16 NGResetAcknowledge
 
---- Frames 15 and 17 (PDU Session Resource Modify), QoS flow part:
+--- PDU Session Resource Modify request/response, QoS flow part:
                                                                         QosFlowAddOrModifyRequestList: 1 item
                                                                                     qosFlowIdentifier: 2
                                                                                                 fiveQI: 1
@@ -32,4 +32,4 @@
                                                                     qosFlowIdentifier: 2
 
 --- srsUE log:
-2026-12-12T19:22:06.674792 [NAS5G  ] [E] Not handling NAS message type: PDU session modification command (0xcb)
+2026-12-13T12:01:02.663724 [NAS5G  ] [E] Not handling NAS message type: PDU session modification command (0xcb)

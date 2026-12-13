@@ -1,12 +1,12 @@
-date=2026-12-12T19:22:10+00:00
-label=5g server_ip=10.45.0.1 duration=20 reps=1 ping_count=100
+date=2026-12-13T12:01:08+00:00
+label=5g server_ip=10.45.0.1 duration=20 reps=3 ping_count=100
 tests="mix" udp_rates="5M 15M 30M" udp_duration=10
-mix_voice="-b 64K -l 160" mix_video="-b 5M"
+mix_voice="-b 64K -l 160" port=5203 mix_video="-b 5M" port=5201
 kernel=Linux 6.8.0-155-generic arch=x86_64 cpus=12
 cpu_vendor=GenuineIntel cpu_model=13th Gen Intel(R) Core(TM) i7-1355U
 virt=none
 power_profile=balanced
-repo_commit=5e11f92
+repo_commit=c5816c8
 SRSRAN_4G_TAG=release_23_11
 SRSRAN_4G_COMMIT=eea87b1d893ae58e0b08bc381730c502024ae71f
 SRSRAN_4G_CMAKE_FLAGS="-DCMAKE_BUILD_TYPE=Release -DENABLE_WERROR=OFF"
