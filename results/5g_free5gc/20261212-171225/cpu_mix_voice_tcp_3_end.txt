@@ -1,0 +1,9 @@
+time 1797096136.433355589
+cpu  210894 122 85962 1410150 3193 26751 9274 0 0 0
+proc amf 65
+proc smf 242
+proc gnb 128183
+proc srsue 95280
+proc iperf3 1068
+proc iperf3 71
+proc upf 232

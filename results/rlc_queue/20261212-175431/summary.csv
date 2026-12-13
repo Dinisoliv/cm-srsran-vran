@@ -1,0 +1,5 @@
+queue_bytes,dl_bs_median_kB,dl_bs_max_kB,ping_load_avg_ms,ping_load_max_ms,tcp_load_mbps,ping_idle_avg_ms,tcp_dl_mbps,tcp_ul_mbps,voice_tcp_jitter_ms,voice_tcp_loss_pct,video_tcp_jitter_ms,video_tcp_loss_pct,mix_tcp_mbps
+6172672,2920,5150,460.690,813.418,53.94,28.5,52.36,62.12,27.70,0.00,11.67,0.03,53.25
+1048576,730,894,122.463,144.517,53.35,28.2,53.06,64.27,4.46,0.00,2.64,0.37,53.04
+262144,56,106,24.994,30.670,53.14,28.6,52.99,66.06,3.78,0.00,2.71,0.69,47.85
+65536,0,1,14.030,23.350,18.92,28.1,19.41,66.04,1.12,0.00,1.28,6.13,19.47

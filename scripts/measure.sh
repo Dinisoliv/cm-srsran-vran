@@ -12,7 +12,7 @@
 #
 # DL = core -> UE (iperf3 -R), UL = UE -> core. Run without VIA_GNURADIO: GNU Radio slows the link.
 # Env: TESTS (default "ping tcp udp mix"), DURATION, REPS, PING_COUNT, UDP_RATES (default "5M 15M 30M"),
-#      UDP_DURATION (s, default 10), MIX_VIDEO_RATE (default 5M), SERVER_IP (5G: 10.45.0.1), OUT.
+#      UDP_DURATION (s, default 10), MIX_VIDEO_RATE (default 5M), SERVER_IP (5G: 10.45.0.1; CORE=free5gc: 10.60.255.254), OUT.
 # With the defaults a run takes about 11 min; TESTS="ping tcp" gives the T7/T10 baseline (~3 min).
 set -euo pipefail
 
@@ -25,6 +25,8 @@ LABEL="${1:?usage: $0 <label>   (e.g. 4g or 5g)}"
 UE_NETNS="${UE_NETNS:-ue1}"
 # Core side of the UE's PDN: srsEPC SGi (4G), or ogstun when 4G runs on Open5GS (CORE=open5gs, as start_4g.sh)
 # A label starting with 5g means the 5G network, so its default is ogstun's address too.
+# CORE=free5gc (T29): the dummy interface that start_free5gc.sh adds, as free5GC has no ogstun.
+[ "${CORE:-}" = free5gc ] && SERVER_IP="${SERVER_IP:-10.60.255.254}"
 case "$LABEL" in 5g*) SERVER_IP="${SERVER_IP:-10.45.0.1}" ;; esac
 if [ "${CORE:-srsepc}" = open5gs ]; then SERVER_IP="${SERVER_IP:-10.45.0.1}"; else SERVER_IP="${SERVER_IP:-172.16.0.1}"; fi
 TESTS="${TESTS:-ping tcp udp mix}"
@@ -41,7 +43,9 @@ declare -A MIX_PORT=([voice]=5203 [video]=5201)
 # Processes whose CPU time is recorded (comm names, summed over PIDs; the Docker core shows up on the host too).
 # iperf3 is the test tool itself (its UDP sender can use a whole core to hold the rate). Only the two servers on the
 # core side are counted: the UE's client exits before the end snapshot. So it covers the sender in downlink tests only.
-CPU_PROCS="srsepc srsenb srsue gnb srscu srsdu open5gs-upfd open5gs-amfd open5gs-smfd iperf3"
+# upf, amf, smf: free5GC (T29). Its UPF forwards packets in the kernel (gtp5g), in softirq time that no process is
+# charged for, so compare the machine totals from /proc/stat too.
+CPU_PROCS="srsepc srsenb srsue gnb srscu srsdu open5gs-upfd open5gs-amfd open5gs-smfd upf amf smf iperf3"
 
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${OUT:-$REPO_DIR/results/$LABEL/$(date +%Y%m%d-%H%M%S)}"   # OUT: set the folder (gain_sweep_4g.sh)
