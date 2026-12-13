@@ -1,0 +1,36 @@
+--- a/srsue/src/stack/rrc_nr/rrc_nr.cc
++++ b/srsue/src/stack/rrc_nr/rrc_nr.cc
+@@ -2052,10 +2052,11 @@
+     const auto& sdap_cfg = drb_cfg.cn_assoc.sdap_cfg();
+ 
+     // Check supported configuration
+-    if (sdap_cfg.sdap_hdr_dl.value == sdap_cfg_s::sdap_hdr_dl_opts::present || !sdap_cfg.default_drb ||
++    // A second, non-default DRB (an extra QoS flow, e.g. 5QI 1) is accepted for the downlink: SDAP hands its
++    // packets to the GW like the default DRB's. Uplink traffic stays on the default DRB (no UE QoS rules).
++    if (sdap_cfg.sdap_hdr_dl.value == sdap_cfg_s::sdap_hdr_dl_opts::present ||
+         sdap_cfg.mapped_qos_flows_to_add.size() != 1) {
+-      logger.error(
+-          "Configuring SDAP: only UL headder is supported. Default DRB must be set and number of QoS flows must be 1");
++      logger.error("Configuring SDAP: only UL headder is supported and number of QoS flows must be 1");
+       return false;
+     }
+ 
+@@ -2071,8 +2072,16 @@
+     }
+ 
+     uint32_t pdu_session_id = drb_cfg.cn_assoc.sdap_cfg().pdu_session;
+-    // Register PDU session as "EPS bearer" in bearer manager
+-    stack->add_eps_bearer(pdu_session_id, srsran::srsran_rat_t::nr, lcid);
++    if (sdap_cfg.default_drb) {
++      // Register PDU session as "EPS bearer" in bearer manager
++      stack->add_eps_bearer(pdu_session_id, srsran::srsran_rat_t::nr, lcid);
++    } else {
++      logger.info("DRB%d (LCID %d) added for QFI %d of PDU session %d: downlink only, uplink stays on the default DRB",
++                  drb_cfg.drb_id,
++                  lcid,
++                  sdap_bearer_cfg.qfi,
++                  pdu_session_id);
++    }
+   } else {
+     logger.error("CN association type not supported %s", drb_cfg.cn_assoc.type().to_string());
+     return false;

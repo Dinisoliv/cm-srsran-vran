@@ -1,0 +1,35 @@
+    1   0.000000              →              NGAP 61 NGSetupRequest
+    2   0.009548              →              NGAP 59 NGSetupResponse
+    3   1.951022              →              NGAP/NAS-5GS 70 InitialUEMessage, Registration request
+    4   1.967684              →              NGAP/NAS-5GS 66 DownlinkNASTransport, Authentication request
+    5   1.994684              →              NGAP/NAS-5GS 64 UplinkNASTransport, Authentication response
+    6   2.002733              →              NGAP/NAS-5GS 43 DownlinkNASTransport, Security mode command
+    7   2.040525              →              NGAP/NAS-5GS 99 UplinkNASTransport
+    8   2.060988              →              NGAP/NAS-5GS 149 InitialContextSetupRequest
+    9   2.129354              →              NGAP 19 InitialContextSetupResponse
+   10   2.129442              →              NGAP 54 UERadioCapabilityInfoIndication
+   11   2.173823              →              NGAP/NAS-5GS 53 UplinkNASTransport
+   12   2.173884              →              NGAP/NAS-5GS 78 UplinkNASTransport
+   13   2.251520              →              NGAP/NAS-5GS 75 DownlinkNASTransport
+   14   2.275489              →              NGAP/NAS-5GS 160 PDUSessionResourceSetupRequest
+   15   2.279091              →              NGAP/NAS-5GS 122 PDUSessionResourceModifyRequest
+   16   2.363135              →              NGAP 40 PDUSessionResourceSetupResponse
+   17   2.406526              →              NGAP 30 PDUSessionResourceModifyResponse
+   18   2.406567              →              NGAP/NAS-5GS 53 UplinkNASTransport
+   19 140.123687              →              NGAP 23 NGReset
+   20 140.128563              →              NGAP 16 NGResetAcknowledge
+
+--- Frames 15 and 17 (PDU Session Resource Modify), QoS flow part:
+                                                                        QosFlowAddOrModifyRequestList: 1 item
+                                                                                    qosFlowIdentifier: 2
+                                                                                                fiveQI: 1
+                                                                                            priorityLevelARP: 2
+                                                                                            maximumFlowBitRateDL: 256000bits/s
+                                                                                            maximumFlowBitRateUL: 256000bits/s
+                                                                                            guaranteedFlowBitRateDL: 128000bits/s
+                                                                                            guaranteedFlowBitRateUL: 128000bits/s
+                                                        qosFlowAddOrModifyResponseList: 1 item
+                                                                    qosFlowIdentifier: 2
+
+--- srsUE log:
+2026-12-12T19:22:06.674792 [NAS5G  ] [E] Not handling NAS message type: PDU session modification command (0xcb)

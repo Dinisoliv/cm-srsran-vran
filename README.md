@@ -194,6 +194,15 @@ CORE=free5gc ./scripts/start_5g.sh && CORE=free5gc ./scripts/measure.sh 5g_free5
 
 [docs/rlc_queue.md](docs/rlc_queue.md): the voice jitter next to a TCP download comes from the gNB's RLC queue. At 256 KB, ping during a download drops from 461 to 25 ms and voice jitter from 27.7 to 3.8 ms, with the same TCP throughput.
 
+### Voice in its own QoS flow (T34)
+
+```bash
+./scripts/voice_qos.sh on      # downlink UDP from port 5201 in a 5QI 1 flow (needs build_srsran4g.sh for the srsUE patch)
+./scripts/voice_qos.sh off
+```
+
+[docs/t34_voice_qos.md](docs/t34_voice_qos.md): voice jitter next to a TCP download drops from 22.8 to 2.1 ms.
+
 ## Demo and quick test (T14)
 
 ```bash

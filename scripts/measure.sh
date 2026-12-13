@@ -93,9 +93,9 @@ cpu_snap() {   # file: time, the machine's /proc/stat line, and utime+stime (tic
     echo "time $(date +%s.%N)"
     head -1 /proc/stat
     for p in /proc/[0-9]*; do
-      read -r comm < "$p/comm" 2>/dev/null || continue
+      read -r comm 2>/dev/null < "$p/comm" || continue   # the process may have exited since the glob
       case " $CPU_PROCS " in *" $comm "*) ;; *) continue ;; esac
-      read -r -a st < "$p/stat" 2>/dev/null || continue
+      read -r -a st 2>/dev/null < "$p/stat" || continue
       echo "proc $comm $((st[13] + st[14]))"
     done
   } > "$1"
