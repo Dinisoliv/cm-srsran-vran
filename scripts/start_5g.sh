@@ -3,6 +3,7 @@
 # Usage: ./scripts/start_5g.sh   (stop with ./scripts/stop_5g.sh; Open5GS runs as system services)
 #        CORE=free5gc ./scripts/start_5g.sh   T29: against free5GC (start_free5gc.sh) instead; AMF 127.0.0.18
 #        SPLIT=1 ./scripts/start_5g.sh   T22: the same cell as srscu (cu.yaml) + srsdu (du.yaml) over F1, not one gnb
+#        RLC_QUEUE=256k ./scripts/start_5g.sh   a 256 KB RLC queue for 5QI 9 instead of srsRAN's default
 # Output: console in $RUN_DIR (default /tmp/srsran-5g); /tmp/gnb.log, /tmp/ue5g.log, /tmp/gnb_{mac,ngap}.pcap
 #         SPLIT=1: /tmp/{cu,du}.log, /tmp/cu_{ngap,f1ap}.pcap, /tmp/du_{mac,f1ap}.pcap
 set -euo pipefail
@@ -15,6 +16,13 @@ fi
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="$REPO_DIR/config/5g"
 RUN_DIR="${RUN_DIR:-/tmp/srsran-5g}"
+# RLC_QUEUE=256k: a 256 KB RLC queue for the default bearer (config/5g/qos_rlc256k.yaml, docs/rlc_queue.md), added
+# as a second -c file. Unset: srsRAN's default (6172672 bytes), as in all results up to 13 Dec.
+case "${RLC_QUEUE:-default}" in
+  default) QOS_CFG=() ;;
+  256k) QOS_CFG=(-c "$CONF/qos_rlc256k.yaml") ;;
+  *) echo "RLC_QUEUE must be 256k, or unset for srsRAN's default queue" >&2; exit 1 ;;
+esac
 ATTACH_TIMEOUT="${ATTACH_TIMEOUT:-120}"
 
 # 4G and 5G use the same ZMQ ports (2000/2001) and the same UE namespace.
@@ -50,6 +58,7 @@ sudo -v
 
 mkdir -p "$RUN_DIR"
 rm -f "$RUN_DIR"/*.out
+echo "${RLC_QUEUE:-default}" > "$RUN_DIR/rlc_queue"   # measure.sh records it in meta.txt
 # Open5GS creates ogstun with a 500-packet queue, which overflows during TCP downloads and causes
 # ~1000 retransmits per 20 s run (docs/5g_uplink_gain.md). Resets when ogstun is recreated.
 # free5GC has no ogstun: its UPF forwards in the kernel (gtp5g, device upfgtp).
@@ -67,16 +76,16 @@ read -ra GNB_EXTRA <<< "${GNB_ARGS:-}"
 read -ra UE_EXTRA <<< "${UE_ARGS:-}"
 if [ "${SPLIT:-0}" = 1 ]; then
   # The CU connects to the AMF and listens for the DU; the DU (radio, cell; GNB_ARGS go here) connects to it over F1.
-  start cu srscu -c cu.yaml "${AMF_ARGS[@]}"
+  start cu srscu -c cu.yaml "${QOS_CFG[@]}" "${AMF_ARGS[@]}"
   for _ in $(seq 20); do grep -q "CU started" "$RUN_DIR/cu.out" 2>/dev/null && break; sleep 1; done
   grep -q "Connection to AMF on .* completed" "$RUN_DIR/cu.out" || {
     echo "CU did not connect to the AMF. CU output:" >&2; tail -5 "$RUN_DIR/cu.out" >&2; exit 1; }
-  start du srsdu -c du.yaml "${GNB_EXTRA[@]}"
+  start du srsdu -c du.yaml "${QOS_CFG[@]}" "${GNB_EXTRA[@]}"
   for _ in $(seq 20); do grep -q "DU started" "$RUN_DIR/du.out" 2>/dev/null && break; sleep 1; done
   grep -q "F1-C: Connection to CU-CP on .* completed" "$RUN_DIR/du.out" || {
     echo "DU did not connect to the CU over F1. DU output:" >&2; tail -5 "$RUN_DIR/du.out" >&2; exit 1; }
 else
-  start gnb gnb -c gnb.yaml "${AMF_ARGS[@]}" "${GNB_EXTRA[@]}"
+  start gnb gnb -c gnb.yaml "${QOS_CFG[@]}" "${AMF_ARGS[@]}" "${GNB_EXTRA[@]}"
   for _ in $(seq 20); do grep -q "gNB started" "$RUN_DIR/gnb.out" 2>/dev/null && break; sleep 1; done
   grep -q "Connection to AMF on .* completed" "$RUN_DIR/gnb.out" || {
     echo "gNB did not connect to the AMF. gNB output:" >&2; tail -5 "$RUN_DIR/gnb.out" >&2; exit 1; }

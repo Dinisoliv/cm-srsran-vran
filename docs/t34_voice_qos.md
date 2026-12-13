@@ -44,7 +44,7 @@ No losses in any run.
 
 ## With the 256 KB RLC queue (13 Dec)
 
-The runs above used srsRAN's default 6.2 MB RLC queue for 5QI 9. Since 13 Dec `config/5g` limits it to 256 KB ([rlc_queue.md](rlc_queue.md)). Its `qos:` list also keeps an entry for 5QI 1, because a `qos:` list replaces srsRAN's built-in one: without it this flow would get no bearer. Checked on the reference PC (i7-12700H, Fedora 42, Open5GS in Docker, `throughput-performance`), voice rule on, `REPS=3`, [`results/t34_voice_qos/on_q256k`](../results/t34_voice_qos/on_q256k/summary.csv). The gNB accepts QoS flow 2 (`PDUSessionResourceModifyResponse`, no failed flows). For comparison, the 13 Dec 5G baseline on the same PC has the same queue and no voice rule ([`results/5g/20261213-155750`](../results/5g/20261213-155750/summary.csv)):
+The runs above used srsRAN's default 6.2 MB RLC queue for 5QI 9. `RLC_QUEUE=256k ./scripts/start_5g.sh` limits it to 256 KB ([rlc_queue.md](rlc_queue.md)). Its `qos:` list ([`config/5g/qos_rlc256k.yaml`](../config/5g/qos_rlc256k.yaml)) also keeps an entry for 5QI 1, because a `qos:` list replaces srsRAN's built-in one: without it this flow would get no bearer. Checked on the reference PC (i7-12700H, Fedora 42, Open5GS in Docker, `throughput-performance`), voice rule on, `REPS=3`, [`results/t34_voice_qos/on_q256k`](../results/t34_voice_qos/on_q256k/summary.csv). The gNB accepts QoS flow 2 (`PDUSessionResourceModifyResponse`, no failed flows). For comparison, the 13 Dec 5G baseline on the same PC has the same queue and no voice rule ([`results/5g/20261213-155750`](../results/5g/20261213-155750/summary.csv)):
 
 | Next to the TCP download | 256 KB, one QoS flow | 256 KB, voice rule on |
 |---|---|---|

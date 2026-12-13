@@ -75,6 +75,8 @@ mkdir -p "$OUT"
   profile=$(powerprofilesctl get 2>/dev/null || tuned-adm active 2>/dev/null | sed 's/.*: //' || true)
   echo "power_profile=${profile:-unknown}"
   echo "repo_commit=$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  # 5G: the RLC queue the cell was started with (RLC_QUEUE in start_5g*.sh; "default" = srsRAN's 6172672 bytes)
+  if pgrep -x 'gnb|srsdu' >/dev/null; then echo "rlc_queue=$(cat /tmp/srsran-5g/rlc_queue 2>/dev/null || echo unknown)"; fi
   grep -v '^#' "$REPO_DIR/config/versions.env"
 } > "$OUT/meta.txt"
 

@@ -5,6 +5,7 @@
 #        DL_NOISE_DB=-30 UL_NOISE_DB=-40 ./scripts/start_5g_noise.sh   start with noise (default: none)
 #        ./scripts/noise.sh dl -30   change the noise while it runs
 #        GNB_ARGS / UE_ARGS: extra command-line options, as in start_5g.sh
+#        RLC_QUEUE=256k ./scripts/start_5g_noise.sh   a 256 KB RLC queue for 5QI 9 instead of srsRAN's default
 #
 #   gNB tx :2000 ──► noise channel (+ DL noise) ──► :2100 UE rx (netns ue1)
 #   gNB rx :2001 ◄── noise channel (+ UL noise) ◄── :2101 UE tx
@@ -22,6 +23,13 @@ fi
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="$REPO_DIR/config/5g"
 RUN_DIR="${RUN_DIR:-/tmp/srsran-5g}"
+# RLC_QUEUE=256k: a 256 KB RLC queue for the default bearer (config/5g/qos_rlc256k.yaml, docs/rlc_queue.md), added
+# as a second -c file. Unset: srsRAN's default (6172672 bytes), as in all results up to 13 Dec.
+case "${RLC_QUEUE:-default}" in
+  default) QOS_CFG=() ;;
+  256k) QOS_CFG=(-c "$CONF/qos_rlc256k.yaml") ;;
+  *) echo "RLC_QUEUE must be 256k, or unset for srsRAN's default queue" >&2; exit 1 ;;
+esac
 ATTACH_TIMEOUT="${ATTACH_TIMEOUT:-180}"
 
 if pgrep -x 'srsepc|srsenb|srsue|gnb|srsdu|srscu' >/dev/null || pgrep -f '[n]oise_channel[.]py|[m]ulti_ue_broker[.]py' >/dev/null; then
@@ -43,6 +51,7 @@ sudo -v
 
 mkdir -p "$RUN_DIR"
 rm -f "$RUN_DIR"/*.out
+echo "${RLC_QUEUE:-default}" > "$RUN_DIR/rlc_queue"   # measure.sh records it in meta.txt
 # Same as start_5g.sh: a bigger ogstun queue avoids TCP retransmits from queue drops (docs/5g_uplink_gain.md).
 sudo ip link set ogstun txqueuelen "${OGSTUN_QLEN:-5000}"
 ip netns list | grep -qw ue1 || sudo ip netns add ue1
@@ -57,7 +66,7 @@ grcc -o "$RUN_DIR" "$REPO_DIR/gnuradio/noise_channel.grc" > "$RUN_DIR/grcc.out" 
 read -ra GNB_EXTRA <<< "${GNB_ARGS:-}"
 read -ra UE_EXTRA <<< "${UE_ARGS:-}"
 cd "$CONF"
-start gnb gnb -c gnb_multi_ue.yaml "${GNB_EXTRA[@]}"
+start gnb gnb -c gnb_multi_ue.yaml "${QOS_CFG[@]}" "${GNB_EXTRA[@]}"
 for _ in $(seq 20); do grep -q "gNB started" "$RUN_DIR/gnb.out" 2>/dev/null && break; sleep 1; done
 grep -q "Connection to AMF on .* completed" "$RUN_DIR/gnb.out" || {
   echo "gNB did not connect to the AMF. gNB output:" >&2; tail -5 "$RUN_DIR/gnb.out" >&2; exit 1; }
