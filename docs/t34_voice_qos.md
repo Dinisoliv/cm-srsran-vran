@@ -42,6 +42,18 @@ No losses in any run.
 - **The flow's bit rates are not enforced.** In a first run (`REPS=1`, 12 Dec), video shared the voice port and went into the 5QI 1 flow at 5 Mbit/s, far above its 256 kbit/s maximum. Like the AMBR in T21, the bit rates are signalled but neither the UPF nor the gNB limits them here.
 - TCP got 27 Mbit/s in that first run and ~50 Mbit/s now. Throughput on this PC varies between days, so compare runs from the same session only (each table row is one session).
 
+## With the 256 KB RLC queue (13 Dec)
+
+The runs above used srsRAN's default 6.2 MB RLC queue for 5QI 9. `RLC_QUEUE=256k ./scripts/start_5g.sh` limits it to 256 KB ([rlc_queue.md](rlc_queue.md)). Its `qos:` list ([`config/5g/qos_rlc256k.yaml`](../config/5g/qos_rlc256k.yaml)) also keeps an entry for 5QI 1, because a `qos:` list replaces srsRAN's built-in one: without it this flow would get no bearer. Checked on the reference PC (i7-12700H, Fedora 42, Open5GS in Docker, `throughput-performance`), voice rule on, `REPS=3`, [`results/t34_voice_qos/on_q256k`](../results/t34_voice_qos/on_q256k/summary.csv). The gNB accepts QoS flow 2 (`PDUSessionResourceModifyResponse`, no failed flows). For comparison, the 13 Dec 5G baseline on the same PC has the same queue and no voice rule ([`results/5g/20261213-155750`](../results/5g/20261213-155750/summary.csv)):
+
+| Next to the TCP download | 256 KB, one QoS flow | 256 KB, voice rule on |
+|---|---|---|
+| Voice jitter (runs) | 3.7 ms (4.0, 3.8, 3.1) | **1.0 ms** (1.1, 1.0, 0.9) |
+| Video jitter, loss (video stays in 5QI 9) | 2.7 ms, 0.87% | 3.0 ms, 1.38% |
+| TCP next to voice / video | 52.7 / 48.5 Mbit/s | 53.5 / 49.6 Mbit/s |
+
+The two fixes add up. The smaller queue cuts the wait for everything in 5QI 9 (voice 28 → 3.7 ms), and the separate flow takes voice out of that queue (→ 1.0 ms, close to its 0.1–0.4 ms alone). Video still shares 5QI 9 with TCP, so it keeps the small queue's cost: about 1% loss.
+
 ## Limits
 
 - Downlink only. Uplink voice would need srsUE to apply the core's QoS rules and pick DRB2 itself.

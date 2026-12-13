@@ -189,10 +189,12 @@ CORE=free5gc ./scripts/start_5g.sh && CORE=free5gc ./scripts/measure.sh 5g_free5
 ### The gNB's RLC queue and the jitter next to TCP
 
 ```bash
-./scripts/rlc_queue.sh     # ~30 min: 5QI 9 RLC queue at 6.2 MB (default), 1 MB, 256 KB, 64 KB
+./scripts/rlc_queue.sh     # ~30 min: 5QI 9 RLC queue at 6.2 MB (srsRAN's default), 1 MB, 256 KB, 64 KB
 ```
 
 [docs/rlc_queue.md](docs/rlc_queue.md): the voice jitter next to a TCP download comes from the gNB's RLC queue. At 256 KB, ping during a download drops from 461 to 25 ms and voice jitter from 27.7 to 3.8 ms, with the same TCP throughput.
+
+`RLC_QUEUE=256k ./scripts/start_5g.sh` (also `start_5g_multi_ue.sh`, `start_5g_noise.sh`, `SPLIT=1`) starts the cell with a 256 KB queue ([config/5g/qos_rlc256k.yaml](config/5g/qos_rlc256k.yaml)); the default stays srsRAN's 6.2 MB, which all 5G results use except the two 256 KB runs named in the doc. Same throughput either way; delay and jitter under load differ.
 
 ### Voice in its own QoS flow (T34)
 

@@ -1,0 +1,9 @@
+time 1797177806.403721393
+cpu  141252 100 55639 2042354 4146 13828 5706 0 0 0
+proc gnb 53770
+proc srsue 35137
+proc iperf3 341
+proc iperf3 0
+proc open5gs-smfd 25
+proc open5gs-upfd 1132
+proc open5gs-amfd 7

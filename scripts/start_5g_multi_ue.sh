@@ -3,6 +3,7 @@
 # ZMQ, joined by the GNU Radio broker (gnuradio/multi_ue_broker.py), against Open5GS. Waits for every PDU session.
 # Usage: [NUM_UES=6] ./scripts/start_5g_multi_ue.sh   (stop with ./scripts/stop_5g.sh)
 #        UE2_IMSI=<imsi> UE2_ARGS="<srsUE options>" change UE2 only (slice 2 SIM and DNN, T26: scripts/slices.sh)
+#        RLC_QUEUE=256k ./scripts/start_5g_multi_ue.sh   a 256 KB RLC queue for 5QI 9 instead of srsRAN's default
 # Needs the SIMs in Open5GS (IMSI and EXTRA_IMSIS in config/5g/subscriber.env): re-run
 # ./scripts/configure_open5gs.sh (or _docker.sh) once after pulling.
 #
@@ -23,6 +24,13 @@ fi
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="$REPO_DIR/config/5g"
 RUN_DIR="${RUN_DIR:-/tmp/srsran-5g}"
+# RLC_QUEUE=256k: a 256 KB RLC queue for the default bearer (config/5g/qos_rlc256k.yaml, docs/rlc_queue.md), added
+# as a second -c file. Unset: srsRAN's default (6172672 bytes), as in all results up to 13 Dec.
+case "${RLC_QUEUE:-default}" in
+  default) QOS_CFG=() ;;
+  256k) QOS_CFG=(-c "$CONF/qos_rlc256k.yaml") ;;
+  *) echo "RLC_QUEUE must be 256k, or unset for srsRAN's default queue" >&2; exit 1 ;;
+esac
 ATTACH_TIMEOUT="${ATTACH_TIMEOUT:-300}"
 UL_GAIN="${UL_GAIN:-0.1}"                  # scale of each UE uplink in the broker (like path loss);
                                            # 0.5 still overloads the gNB with two UEs (rsrp "ovl")
@@ -54,6 +62,7 @@ sudo -v
 
 mkdir -p "$RUN_DIR"
 rm -f "$RUN_DIR"/*.out "$RUN_DIR/ues.txt"
+echo "${RLC_QUEUE:-default}" > "$RUN_DIR/rlc_queue"   # measure.sh records it in meta.txt
 # Same as start_5g.sh: a bigger ogstun queue avoids TCP retransmits from queue drops (docs/5g_uplink_gain.md).
 sudo ip link set ogstun txqueuelen "${OGSTUN_QLEN:-5000}"
 start() {    # name, args...: run in background, line-buffered, detached from this shell
@@ -62,7 +71,7 @@ start() {    # name, args...: run in background, line-buffered, detached from th
 }
 
 cd "$CONF"
-start gnb gnb -c gnb_multi_ue.yaml
+start gnb gnb -c gnb_multi_ue.yaml "${QOS_CFG[@]}"
 for _ in $(seq 20); do grep -q "gNB started" "$RUN_DIR/gnb.out" 2>/dev/null && break; sleep 1; done
 grep -q "Connection to AMF on .* completed" "$RUN_DIR/gnb.out" || {
   echo "gNB did not connect to the AMF. gNB output:" >&2; tail -5 "$RUN_DIR/gnb.out" >&2; exit 1; }
