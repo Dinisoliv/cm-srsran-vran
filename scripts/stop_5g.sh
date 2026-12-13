@@ -22,4 +22,6 @@ if pgrep -f '[m]ulti_ue_broker[.]py|[n]oise_channel[.]py' >/dev/null; then
   sleep 3
   sudo pkill -KILL -f '[m]ulti_ue_broker[.]py|[n]oise_channel[.]py' 2>/dev/null
 fi
+# T33: remove the UEs' Internet access (NAT, forwarding, routes) if internet.sh set it up.
+"$(dirname "$0")/internet.sh" off
 echo "Stopped."
