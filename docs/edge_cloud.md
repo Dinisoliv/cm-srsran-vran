@@ -35,6 +35,23 @@ Medians of 10 runs:
 
 At +50 and +100 ms, 8 of the 20 runs had a page or video download that stalled for 9 s to 290 s (in `times.csv`) before finishing; there were none at +0 to +25 ms. The medians above are not affected (they are the middle run), but the min–max range is. The lengths fit TCP's retransmission timer doubling after a loss (1 + 2 + 4 + … + 128 s ≈ 255 s). The cause of the losses is not confirmed: either the same link stalls seen with two UEs (T16, [5g_multi_ue.md](5g_multi_ue.md)), or bigger bursts at high delay overflowing a buffer in the gNB.
 
+## 4G and 5G on one PC (13 Dec)
+
+The runs above are 5G on the Mac VM. To compare 4G and 5G under the same conditions, both were repeated natively, one after the other, on one PC (Ubuntu 24.04, i7-1355U): 4G at 10 MHz on srsEPC ([`4g_10mhz/20261213-152312`](../results/edge_cloud/4g_10mhz/20261213-152312/summary.csv)), 5G at 20 MHz on Open5GS ([`5g_20mhz/20261213-153057`](../results/edge_cloud/5g_20mhz/20261213-153057/summary.csv)). `./scripts/edge_cloud.sh 4g_10mhz` picks `srs_spgw_sgi` and 172.16.0.1 by itself. Medians of 10 runs:
+
+| Added delay | 4G page load | 5G page load | 4G video start | 5G video start |
+|---|---|---|---|---|
+| +0 ms | 0.78 s | 0.56 s | 0.32 s | 0.22 s |
+| +10 ms | 0.94 s | 0.73 s | 0.53 s | 0.50 s |
+| +25 ms | 1.15 s | 0.95 s | 0.53 s | 0.64 s |
+| +50 ms | 1.84 s | 1.39 s | 0.95 s | 0.96 s |
+| +100 ms | 2.26 s | 2.00 s | 1.24 s | 1.21 s |
+
+- **Delay hurts both networks alike.** From edge to +100 ms the page gets 2.9× slower on 4G and 3.6× on 5G; video start goes up 3.8× and 5.6×.
+- **5G loads the page faster at every delay** (twice the cell), but less so as the delay grows: 28% faster at +0 ms, 12% at +100 ms. The bandwidth saves about the same 0.2–0.45 s, while the waiting adds over a second to both.
+- **Video start is the same on both** from +10 ms on: two short requests, so it is all round trips.
+- **No stalls on this PC.** None of the 100 downloads at +50/+100 ms took over 9 s, except one whole-video download on 4G (9.1 s). The stalls in the Mac run above were not seen natively, so they are more likely a property of that VM than of the delay.
+
 ## Not done
 
-- 4G (`DEV=srs_spgw_sgi`) and the cause of the stalls above.
+- The cause of the stalls in the Mac VM run.

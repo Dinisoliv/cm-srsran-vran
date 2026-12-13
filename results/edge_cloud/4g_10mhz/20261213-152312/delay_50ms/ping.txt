@@ -1,0 +1,25 @@
+PING 172.16.0.1 (172.16.0.1) 56(84) bytes of data.
+64 bytes from 172.16.0.1: icmp_seq=1 ttl=64 time=89.1 ms
+64 bytes from 172.16.0.1: icmp_seq=2 ttl=64 time=90.1 ms
+64 bytes from 172.16.0.1: icmp_seq=3 ttl=64 time=69.7 ms
+64 bytes from 172.16.0.1: icmp_seq=4 ttl=64 time=69.3 ms
+64 bytes from 172.16.0.1: icmp_seq=5 ttl=64 time=90.6 ms
+64 bytes from 172.16.0.1: icmp_seq=6 ttl=64 time=90.4 ms
+64 bytes from 172.16.0.1: icmp_seq=7 ttl=64 time=84.3 ms
+64 bytes from 172.16.0.1: icmp_seq=8 ttl=64 time=82.4 ms
+64 bytes from 172.16.0.1: icmp_seq=9 ttl=64 time=82.4 ms
+64 bytes from 172.16.0.1: icmp_seq=10 ttl=64 time=79.6 ms
+64 bytes from 172.16.0.1: icmp_seq=11 ttl=64 time=82.2 ms
+64 bytes from 172.16.0.1: icmp_seq=12 ttl=64 time=80.3 ms
+64 bytes from 172.16.0.1: icmp_seq=13 ttl=64 time=79.6 ms
+64 bytes from 172.16.0.1: icmp_seq=14 ttl=64 time=76.8 ms
+64 bytes from 172.16.0.1: icmp_seq=15 ttl=64 time=77.2 ms
+64 bytes from 172.16.0.1: icmp_seq=16 ttl=64 time=75.3 ms
+64 bytes from 172.16.0.1: icmp_seq=17 ttl=64 time=73.7 ms
+64 bytes from 172.16.0.1: icmp_seq=18 ttl=64 time=71.6 ms
+64 bytes from 172.16.0.1: icmp_seq=19 ttl=64 time=90.9 ms
+64 bytes from 172.16.0.1: icmp_seq=20 ttl=64 time=87.4 ms
+
+--- 172.16.0.1 ping statistics ---
+20 packets transmitted, 20 received, 0% packet loss, time 3809ms
+rtt min/avg/max/mdev = 69.336/81.148/90.865/6.919 ms

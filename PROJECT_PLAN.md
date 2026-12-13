@@ -88,7 +88,7 @@ Predecessors are the tasks that must be done first. The critical path is T1 → 
 | T29 | free5GC second core (stretch) | free5GC | T10 | Comparison notes | Not started |
 | T33 | Internet access for the UE (demo only; measurements stay on the local core-side server): IP forwarding, NAT of the UE subnets, a default route and DNS in the `ue1` netns, removed again on stop | iptables/nftables, ip netns | T7, T10 | An optional `--internet` step in the start or demo scripts; a real web page opened from the UE on 4G and 5G | Not started |
 | T34 | A dedicated 5G QoS flow for voice: 5QI 1 for a voice stream next to a TCP download on the same UE (T18's mix test) | Open5GS PCC rule, srsRAN gNB, srsUE patch | T18, T26 | Voice jitter with and without the flow | Done (`docs/t34_voice_qos.md`, `voice_qos.sh`, `srsran4g_nr_extra_drb.patch`: voice jitter next to TCP 28.4 → 1.3 ms on 5G, video in the default flow unchanged; downlink only) |
-| T30 | Analyze results and make tables and graphs | Python, pandas, matplotlib | T15, T16, T18, T19 | `analysis/` scripts and charts | Not started |
+| T30 | Analyze results and make tables and graphs | Python, pandas, matplotlib | T15, T16, T18, T19 | `analysis/` scripts and charts | Done (`analysis/make_charts.py`: 12 charts for the main slides, 6 for backup, in `analysis/charts/`) |
 | T31 | 4G vs 5G comparison and conclusions | Python, results | T7, T10, T30 | Comparison table (results of this setup, not of 4G vs 5G in general) | Not started |
 | T32 | Slides, script, and member breakdown; demo rehearsal and backup recording; final pitch | Slides or PDF, scripts, screen recording, live demo | T11, T12, T14, T31 | Final slides, a tested demo with a recorded backup, and the pitch on 16/17 Dec | Not started |
 
