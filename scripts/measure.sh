@@ -36,6 +36,8 @@ UDP_DURATION="${UDP_DURATION:-10}"     # seconds per UDP run
 MIX_VIDEO_RATE="${MIX_VIDEO_RATE:-5M}"
 # Service profiles for the mix test: voice is G.711-like (64 kbit/s in 160-byte packets, 50 per second).
 declare -A MIX=([voice]="-b 64K -l 160" [video]="-b $MIX_VIDEO_RATE")
+# Each stream has its own server port, so the core can tell voice from video (voice_qos.sh matches port 5203, T34).
+declare -A MIX_PORT=([voice]=5203 [video]=5201)
 # Processes whose CPU time is recorded (comm names, summed over PIDs; the Docker core shows up on the host too).
 # iperf3 is the test tool itself (its UDP sender can use a whole core to hold the rate). Only the two servers on the
 # core side are counted: the UE's client exits before the end snapshot. So it covers the sender in downlink tests only.
@@ -60,7 +62,7 @@ mkdir -p "$OUT"
   echo "date=$(date -Iseconds)"
   echo "label=$LABEL server_ip=$SERVER_IP duration=$DURATION reps=$REPS ping_count=$PING_COUNT"
   echo "tests=\"$TESTS\" udp_rates=\"$UDP_RATES\" udp_duration=$UDP_DURATION"
-  echo "mix_voice=\"${MIX[voice]}\" mix_video=\"${MIX[video]}\""
+  echo "mix_voice=\"${MIX[voice]}\" port=${MIX_PORT[voice]} mix_video=\"${MIX[video]}\" port=${MIX_PORT[video]}"
   echo "kernel=$(uname -sr) arch=$(uname -m) cpus=$(nproc)"
   echo "cpu_vendor=$(lscpu | sed -n 's/^Vendor ID: *//p' | head -1) cpu_model=$(lscpu | sed -n 's/^Model name: *//p' | head -1)"
   # systemd-detect-virt prints "none" and exits 1 on bare metal, so no "|| echo" fallback
@@ -77,10 +79,11 @@ if want ping; then
   in_ue ping -c "$PING_COUNT" -i 0.2 "$SERVER_IP" > "$OUT/ping.txt"
 fi
 
-# Two servers: the mix test runs a UDP stream (5201) and a TCP download (5202) at the same time.
-for port in 5201 5202; do iperf3 -s -B "$SERVER_IP" -p "$port" -D --pidfile "$OUT/.iperf3_$port.pid"; done
+# Three servers: TCP/UDP tests and the video stream (5201), the TCP download in the mix test (5202), the voice
+# stream (5203).
+for port in 5201 5202 5203; do iperf3 -s -B "$SERVER_IP" -p "$port" -D --pidfile "$OUT/.iperf3_$port.pid"; done
 # A server that could not start (port taken, e.g. by demo.sh's) leaves no pidfile; that must not fail the cleanup.
-trap 'for port in 5201 5202; do kill "$(cat "$OUT/.iperf3_$port.pid" 2>/dev/null)" 2>/dev/null || true; rm -f "$OUT/.iperf3_$port.pid"; done' EXIT
+trap 'for port in 5201 5202 5203; do kill "$(cat "$OUT/.iperf3_$port.pid" 2>/dev/null)" 2>/dev/null || true; rm -f "$OUT/.iperf3_$port.pid"; done' EXIT
 sleep 1
 
 cpu_snap() {   # file: time, the machine's /proc/stat line, and utime+stime (ticks) per process in CPU_PROCS
@@ -135,7 +138,7 @@ mix_with_tcp() {   # profile rep: TCP download for DURATION s, the UDP stream in
   client "$OUT/iperf_mix_${p}_tcp_tcp_${rep}.json" 5202 -t "$DURATION" -R &
   sleep 2
   # shellcheck disable=SC2086
-  client "$OUT/iperf_mix_${p}_tcp_udp_${rep}.json" 5201 -u ${MIX[$p]} -t $((DURATION - 4)) -R
+  client "$OUT/iperf_mix_${p}_tcp_udp_${rep}.json" "${MIX_PORT[$p]}" -u ${MIX[$p]} -t $((DURATION - 4)) -R
   wait
 }
 if want mix; then
@@ -143,7 +146,7 @@ if want mix; then
     for p in voice video; do
       echo "Mix: $p downlink alone, run $rep/$REPS ($((DURATION - 4))s)..."
       # shellcheck disable=SC2086
-      measured "mix_${p}_alone_$rep" client "$OUT/iperf_mix_${p}_alone_udp_${rep}.json" 5201 \
+      measured "mix_${p}_alone_$rep" client "$OUT/iperf_mix_${p}_alone_udp_${rep}.json" "${MIX_PORT[$p]}" \
         -u ${MIX[$p]} -t $((DURATION - 4)) -R
       sleep 2
       echo "Mix: $p downlink next to a TCP download, run $rep/$REPS (${DURATION}s)..."

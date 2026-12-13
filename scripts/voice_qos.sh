@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # T34: a dedicated 5G QoS flow for voice. Adds a PCC rule to the subscriber's PDU session in Open5GS: downlink
-# UDP from the core-side port PORT (default 5201, the voice stream of measure.sh's mix test) goes in its own
+# UDP from the core-side port PORT (default 5203, the voice stream of measure.sh's mix test; video uses 5201) goes in its own
 # QoS flow with 5QI 1 (conversational voice, GBR). The SMF sets it up after the PDU session; the gNB gives it its
 # own DRB, which its scheduler serves before the default DRB (5QI 9) that carries the TCP download.
 # Usage: ./scripts/voice_qos.sh <on|off|show> [IMSI]   (default IMSI: the one in config/5g/subscriber.env)
@@ -19,7 +19,7 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 . "$REPO_DIR/config/5g/subscriber.env"
 MODE="${1:?usage: $0 <on|off|show> [IMSI]}"
 IMSI="${2:-$IMSI}"
-PORT="${PORT:-5201}"
+PORT="${PORT:-5203}"
 GBR_KBPS="${GBR_KBPS:-128}"
 MBR_KBPS="${MBR_KBPS:-256}"
 
