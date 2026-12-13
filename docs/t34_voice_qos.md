@@ -40,6 +40,10 @@ No losses in any run.
 - **The download keeps its rate** (27 Mbit/s). Voice is 64 kbit/s, so serving it first costs TCP nothing.
 - **The video stream uses the same port, so it also went into the 5QI 1 flow** at 5 Mbit/s, far above the 256 kbit/s maximum rate. Nothing enforced it: like the AMBR in T21, the flow's bit rates are signalled but neither the UPF nor the gNB limits them here.
 
+## With the 256 KB RLC queue (13 Dec)
+
+The runs above used srsRAN's default 6.2 MB RLC queue for 5QI 9. Since 13 Dec `config/5g` limits it to 256 KB ([rlc_queue.md](rlc_queue.md)), and its `qos:` list keeps a 5QI 1 entry so that this flow still gets a bearer: a `qos:` list replaces srsRAN's built-in one. Checked on the reference PC (Fedora 42, Open5GS in Docker), one run, voice in 5QI 1: the gNB accepts QoS flow 2 (`PDUSessionResourceModifyResponse`, no failed flows), and next to the TCP download voice jitter is 0.86 ms and video jitter 0.82 ms, with no loss and 53.6 / 49.4 Mbit/s TCP ([`results/t34_voice_qos/on_q256k`](../results/t34_voice_qos/on_q256k/summary.csv)). With only the smaller queue and no 5QI 1 flow, the 13 Dec baseline has 3.7 ms voice jitter next to TCP. The two fixes add up: the small queue cuts the wait for everything on 5QI 9, and the separate flow takes voice out of that queue.
+
 ## Limits
 
 - One run of each case (`REPS=1`). The difference (11×) is much larger than the run-to-run spread in T18, but more runs would give a range.
