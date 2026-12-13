@@ -1,0 +1,11 @@
+metric,value
+ping_avg_ms,28.412
+page_ms_median,560.0
+page_ms_min,534
+page_ms_max,597
+video_start_ms_median,215.0
+video_start_ms_min,188
+video_start_ms_max,256
+video_all_ms_median,1884.0
+video_all_ms_min,1848
+video_all_ms_max,2005

@@ -59,6 +59,22 @@ The ~140 ms difference is almost all inside the core. The radio steps (UE answer
 
 Caveats: the free5GC capture is of the first UE after the core started, so the NFs had nothing cached yet. A second registration was not captured. The two captures were taken on different days (9 and 12 Dec) on the same PC.
 
+### Cold and warm registrations (13 Dec, second PC)
+
+To check that caveat, both cores were captured again on another PC (Ubuntu 24.04, kernel 6.8, i7-1355U, no Secure Boot; `install_free5gc.sh` worked there unchanged), in one session: for each core, the first registration after the core started (cold), then four more with the core still running (warm; the UE and gNB restarted each time). [`analysis/t29_signalling.py`](../analysis/t29_signalling.py) splits a capture into registrations and measures the same four waits as the table above; run on the two captures above, it gives exactly 38.6 and 161.7 ms. Captures and per-registration results: [`results/t29_signalling/ubuntu/`](../results/t29_signalling/ubuntu/summary.csv).
+
+| Time in the core | Open5GS | free5GC | SBI requests (Open5GS / free5GC) | free5GC: NRF discovery, OAuth2 tokens |
+|---|---|---|---|---|
+| Cold (1st registration) | 28.3 ms | 262.2 ms | 44 / 71 | 16, 20 |
+| Warm (2nd to 5th), mean (range) | 34.3 ms (28.2–38.6) | 78.6 ms (70.4–98.2) | 54–58 / 38–39 | 10, 0 |
+
+- **The cold start is most of free5GC's cost.** After the first registration, free5GC needs no more OAuth2 tokens (0 instead of 20): it caches them. Its time in the core falls from 262 to ~79 ms.
+- **free5GC is still ~2.3× slower when warm.** It does not cache NRF discovery: every registration repeats the same 10 lookups, most of them in the PDU session step (45–70 ms, against ~9 ms on Open5GS).
+- **Open5GS costs the same cold or warm** (28–39 ms). Its SCP does the discovery, and this setup uses no OAuth2. Its warm registrations carry a few more SBI requests than the first (54–58 against 44).
+- On this slower PC free5GC's cold start took 262 ms against 162 ms on the Fedora PC; Open5GS took about the same on both (28 against 39 ms).
+
+The data plane was also checked on this PC (`TESTS="ping tcp"`, [`results/5g_free5gc/20261213-164311`](../results/5g_free5gc/20261213-164311/summary.csv)): 51.1 / 47.3 Mbit/s TCP and 28.9 ms ping on free5GC, against 50.7 / 47.8 Mbit/s and 29.7 ms on Open5GS on the same PC (4 Dec, [`results/5g/20261204-154132`](../results/5g/20261204-154132/summary.csv)).
+
 ## Measurements
 
 `measure.sh` (ping, TCP, fixed-rate UDP, the UDP+TCP mix, CPU), both cores on 12 Dec, one after the other, on the reference PC (i7-12700H, Fedora 42, kernel 6.19, no VM, power profile `throughput-performance`). 20 MHz cell, `config/5g` unchanged. Runs: Open5GS [`results/5g/20261212-172429`](../results/5g/20261212-172429/summary.csv), free5GC [`results/5g_free5gc/20261212-173522`](../results/5g_free5gc/20261212-173522/summary.csv).

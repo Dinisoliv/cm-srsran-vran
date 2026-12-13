@@ -39,7 +39,12 @@ rm -f "$RUN_DIR"/*.log "$RUN_DIR"/*.out
 
 # Stop Open5GS (keeping its MongoDB): the PFCP and GTP-U binds clash (Open5GS HSS is 127.0.0.8, free5GC's UPF),
 # and a second core would skew the CPU numbers. stop_free5gc.sh starts again what is listed here.
+# A start that failed after this point left Open5GS stopped; keep its list so stop_free5gc.sh still restarts it.
+if [ -s "$RUN_DIR/open5gs_stopped" ] && ! systemctl is-active --quiet open5gs-amfd; then
+  mv "$RUN_DIR/open5gs_stopped" "$RUN_DIR/open5gs_stopped.prev"
+fi
 : > "$RUN_DIR/open5gs_stopped"
+[ -f "$RUN_DIR/open5gs_stopped.prev" ] && mv "$RUN_DIR/open5gs_stopped.prev" "$RUN_DIR/open5gs_stopped"
 mapfile -t units < <(systemctl list-units --state=active --plain --no-legend 'open5gs-*' | awk '{print $1}')
 if [ "${#units[@]}" -gt 0 ]; then
   sudo systemctl stop "${units[@]}"
@@ -66,7 +71,9 @@ start() {    # name, command...: run in background, detached from this shell; ou
   local name=$1; shift
   setsid nohup "$@" > "$RUN_DIR/$name.out" 2>&1 < /dev/null &
 }
-start upf sudo ./bin/upf -c "$CONF/upfcfg.yaml" -l "$RUN_DIR/upf.log"
+# sudo goes before setsid: in the new session there is no terminal, and on Ubuntu sudo's cached password is per
+# terminal, so "setsid sudo" asks for a password it cannot read and the UPF never starts.
+sudo setsid nohup ./bin/upf -c "$CONF/upfcfg.yaml" -l "$RUN_DIR/upf.log" > "$RUN_DIR/upf.out" 2>&1 < /dev/null &
 for _ in $(seq 10); do ip link show upfgtp >/dev/null 2>&1 && break; sleep 1; done
 ip link show upfgtp >/dev/null 2>&1 || { echo "UPF did not create upfgtp. See $RUN_DIR/upf.out" >&2; exit 1; }
 

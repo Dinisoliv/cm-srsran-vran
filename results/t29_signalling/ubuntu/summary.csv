@@ -1,0 +1,11 @@
+core,registration,state,auth_ms,smc_ms,ctx_ms,session_ms,core_ms,total_ms,sbi_requests,nrf_discovery,oauth2_tokens
+free5gc,1,cold,48.1,28.5,91.6,94.0,262.2,607.4,71,16,20
+free5gc,2,warm,13.0,8.6,6.5,70.1,98.2,373.8,38,10,0
+free5gc,3,warm,13.6,5.6,6.3,46.1,71.6,365.9,38,10,0
+free5gc,4,warm,12.8,6.0,7.1,48.4,74.3,347.4,38,10,0
+free5gc,5,warm,13.5,5.5,6.3,45.2,70.4,353.9,39,10,0
+open5gs,1,cold,4.0,4.0,9.8,10.5,28.3,302.9,44,0,0
+open5gs,2,warm,11.4,4.7,9.8,12.6,38.6,378.5,54,0,0
+open5gs,3,warm,9.0,5.1,10.8,8.5,33.4,366.3,56,0,0
+open5gs,4,warm,8.0,3.5,8.0,8.6,28.2,300.7,58,0,0
+open5gs,5,warm,8.9,3.8,15.8,8.6,37.1,325.3,58,0,0

@@ -1,0 +1,25 @@
+{
+	"start":	{
+		"connected":	[],
+		"version":	"iperf 3.16",
+		"system_info":	"Linux dinisoliv-hp-elitebook-640 6.8.0-155-generic #155-Ubuntu SMP PREEMPT_DYNAMIC Wed Dec  2 12:32:28 UTC 2026 x86_64",
+		"timestamp":	{
+			"time":	"Sun, 13 Dec 2026 15:19:08 GMT",
+			"timesecs":	1797175148
+		},
+		"connecting_to":	{
+			"host":	"172.16.0.1",
+			"port":	5203
+		},
+		"cookie":	"hrgfye3cupaf4zkf6ldqe2hm3xtynt3w7koy",
+		"target_bitrate":	64000,
+		"fq_rate":	0,
+		"sock_bufsize":	0,
+		"sndbuf_actual":	212992,
+		"rcvbuf_actual":	212992
+	},
+	"intervals":	[],
+	"end":	{
+	},
+	"error":	"unable to read from stream socket: "
+}
