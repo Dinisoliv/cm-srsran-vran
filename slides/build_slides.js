@@ -1,7 +1,7 @@
 // T32: builds the pitch deck, slides/pitch.odp and slides/pitch.pdf, from the charts in analysis/charts/ (T30) and
 // the numbers in the docs (T31: docs/t31_4g_vs_5g.md). Run: cd slides && npm install && npm run build
 // pptxgenjs writes a .pptx, which LibreOffice (soffice) converts to .odp and .pdf. Speaker notes on each slide.
-// Layouts: CONTENT (white, a teal kicker above the title) and DARK (title, questions and section slides).
+// Layouts: CONTENT (white, a teal kicker above the title) and DARK (title, live demo and backup divider).
 const path = require("path");
 const os = require("os");
 const fs = require("fs");
@@ -346,7 +346,19 @@ twoChartSlide({
   notes: "Two 5G-only features. Slices: each SIM is subscribed to one slice with its own data network and limit. The split: the open RAN way of building a base station, central unit and distributed unit talking F1. Same service, a little more CPU.",
 });
 
-// ---------- 13. Edge vs cloud
+// ---------- 13. Web and video
+chartSlide({
+  kicker: "Services",
+  title: "Web and video: 5G at 20 MHz loads the page in ~0.5 s",
+  chart: "t20_web",
+  bullets: [
+    "A 2.1 MB page: 5G 20 MHz **526 ms**; at 10 MHz 4G **756 ms** and 5G **788 ms**",
+    "Video start (HLS, first 2 s segment): **214 ms** on 5G 20 MHz, ~300 ms at 10 MHz",
+  ],
+  notes: "Real services over the network: a web page and an HLS video, served from next to the core. At the same bandwidth 4G and 5G load them in the same time; the wider 5G cell is faster.",
+});
+
+// ---------- 14. Edge vs cloud
 chartSlide({
   kicker: "Edge vs cloud",
   title: "+100 ms to the server makes a page 3–4× slower",
@@ -358,7 +370,7 @@ chartSlide({
   notes: "A web page and HLS video served from the core side, with delay added to stand in for a server further away. The radio difference between 4G and 5G is small next to the distance. That is the case for edge computing.",
 });
 
-// ---------- 14. free5GC
+// ---------- 15. free5GC
 chartSlide({
   kicker: "5G cores",
   title: "Two 5G cores: same data plane, slower signalling on free5GC",
@@ -371,7 +383,7 @@ chartSlide({
   notes: "We swapped the 5G core. User data runs the same. Registration does not: free5GC's functions look each other up in the NRF and fetch tokens, about 70 HTTP/2 requests cold. Tokens are cached when warm; discovery is not.",
 });
 
-// ---------- 15. Problems
+// ---------- 16. Problems
 {
   const s = addSlide("CONTENT");
   heading(s, "Lessons", "Problems we found and fixed along the way");
@@ -388,45 +400,31 @@ chartSlide({
   s.addNotes("Most of our time went into these. Each one is documented with its cause and its fix in docs/. Several are limits of srsUE, the software UE, not of 4G or 5G.");
 }
 
-// ---------- 16. Conclusions
-{
-  const s = addSlide("CONTENT");
-  heading(s, "Conclusions", "What we take from it");
-  const items = [
-    ["Bandwidth, not the generation, sets throughput here", "5G's lower downlink is srsUE's; the formula puts 5G ahead"],
-    ["Latency is ~30 ms on both", "Set by the scheduling-request period"],
-    ["5G's edge here is control, not speed", "QoS flows, slices, priority, the split; by default 5G was worse for voice"],
-    ["Software 5G costs ~3× the CPU of 4G", "In a virtual RAN, compute is the resource to plan"],
-    ["The core does not touch the data plane", "Its design sets the signalling time: 30 vs 260 ms"],
-  ];
-  const y0 = TOP + 0.05, rh = 0.88;
-  items.forEach(([head, sub], i) => {
-    const y = y0 + i * rh;
-    s.addShape(pres.shapes.OVAL, { x: M, y: y + 0.1, w: 0.55, h: 0.55, fill: { color: TEAL }, line: { type: "none" } });
-    s.addText(String(i + 1), { x: M, y: y + 0.1, w: 0.55, h: 0.55, isTextBox: true, fontFace: FONT, fontSize: 18,
-      bold: true, color: "FFFFFF", align: "center", valign: "middle", margin: 0 });
-    s.addText([{ text: head, options: { bold: true, fontSize: 18, color: INK, fontFace: HEAD, breakLine: true } },
-      { text: sub, options: { fontSize: 15, color: TEXT } }],
-      { x: M + 0.8, y, w: 8.0, h: rh - 0.05, isTextBox: true, fontFace: FONT, valign: "middle", margin: 0 });
-  });
-  const dx = M + 9.1, dw = W - M - dx;
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: dx, y: y0 + 0.1, w: dw, h: 4.2, rectRadius: 0.1, fill: { color: INK }, line: { type: "none" } });
-  s.addText([{ text: "LIVE DEMO", options: { bold: true, fontSize: 12, color: TEAL, charSpacing: 2, breakLine: true, paraSpaceAfter: 4 } },
-    { text: "5G, on this laptop", options: { bold: true, fontSize: 20, fontFace: HEAD, color: "FFFFFF", breakLine: true, paraSpaceAfter: 10 } },
-    ...["Start the network, ping", "A web page from the internet", "iperf with the gNB's metrics", "Live noise: the MCS falls"]
-      .map((t, i, a) => ({ text: t, options: { bullet: true, fontSize: 15, color: ON_DARK, breakLine: i < a.length - 1, paraSpaceAfter: 6 } }))],
-    { x: dx + 0.25, y: y0 + 0.3, w: dw - 0.5, h: 3.8, isTextBox: true, fontFace: FONT, valign: "top", margin: 0 });
-  s.addNotes("Five things to take away. Then the live demo: we start the 5G network, ping, open a real web page from the UE, run iperf with the gNB metrics on screen, and add noise live to watch the MCS fall.");
-}
-
-// ---------- Backup
+// ---------- 17. Live demo (the last main slide; stays on screen during the demo)
 {
   const s = addSlide("DARK");
   signalMotif(s);
-  s.addText("Questions?", { placeholder: "title" });
-  s.addText("Scripts, configs, results and docs for every task are in the project repository", { placeholder: "body" });
-  s.addText(TEAM.join("   ·   "), { x: M + 0.3, y: 5.6, w: 9.5, h: 0.4, isTextBox: true, fontFace: FONT, fontSize: 18,
-    bold: true, color: "FFFFFF", margin: 0 });
+  s.addText("LIVE DEMO", { x: M + 0.3, y: 0.9, w: 9, h: 0.35, isTextBox: true, fontFace: FONT, fontSize: 13, bold: true,
+    color: TEAL, charSpacing: 2, margin: 0 });
+  s.addText("5G, on this laptop", { x: M + 0.3, y: 1.3, w: 8.2, h: 0.9, isTextBox: true, fontFace: HEAD, fontSize: 40,
+    bold: true, color: "FFFFFF", margin: 0, valign: "middle" });
+  const steps = [
+    ["Start the network", "Open5GS core, gNB and UE come up; the UE registers and pings the core"],
+    ["The real internet", "The UE fetches a web page through the 5G network"],
+    ["Throughput", "iperf through the cell, with the gNB's metrics live: MCS, throughput, errors"],
+    ["Live noise", "Noise added to the radio: the MCS and the throughput fall, then recover"],
+  ];
+  const y0 = 2.75, rh = 0.95;
+  steps.forEach(([head, sub], i) => {
+    const y = y0 + i * rh;
+    s.addShape(pres.shapes.OVAL, { x: M + 0.3, y: y + 0.2, w: 0.46, h: 0.46, fill: { color: TEAL }, line: { type: "none" } });
+    s.addText(String(i + 1), { x: M + 0.3, y: y + 0.2, w: 0.46, h: 0.46, isTextBox: true, fontFace: FONT, fontSize: 16,
+      bold: true, color: "FFFFFF", align: "center", valign: "middle", margin: 0 });
+    s.addText([{ text: head, options: { bold: true, fontSize: 19, color: "FFFFFF", fontFace: HEAD, breakLine: true } },
+      { text: sub, options: { fontSize: 15, color: ON_DARK } }],
+      { x: M + 1.0, y, w: 8.6, h: rh - 0.08, isTextBox: true, fontFace: FONT, valign: "middle", margin: 0 });
+  });
+  s.addNotes("Now the live demo. We start the 5G network and ping, open a real web page from the UE, run iperf with the gNB metrics on screen, and add noise live to watch the MCS fall.");
 }
 
 section = "Backup";
@@ -434,7 +432,7 @@ section = "Backup";
   const s = addSlide("DARK");
   signalMotif(s);
   s.addText("Backup", { placeholder: "title" });
-  s.addText("More results, for questions", { placeholder: "body" });
+  s.addText("More results", { placeholder: "body" });
 }
 chartSlide({
   kicker: "Backup · radio",
@@ -478,13 +476,6 @@ chartSlide({
   chart: "t24_gain_sweep",
   bullets: ["tx_gain 80 → 1 dB: uplink SNR stays at ~109 dB, MCS and TCP unchanged (~19 / ~32 Mbit/s)",
     "Unlike 5G, the 4G eNB's ZMQ path is not overloaded"],
-});
-chartSlide({
-  kicker: "Backup · services",
-  title: "Web and video: 5G at 20 MHz loads the page in ~0.5 s",
-  chart: "t20_web",
-  bullets: ["Page load: 5G 20 MHz 526 ms; at 10 MHz 4G 756 ms and 5G 788 ms",
-    "Video start (HLS, first 2 s segment): 214 ms on 5G 20 MHz, ~300 ms at 10 MHz"],
 });
 
 // LibreOffice converts in a profile of its own, so a deck open in LibreOffice does not block it.

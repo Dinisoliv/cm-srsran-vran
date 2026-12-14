@@ -9,4 +9,4 @@ npm run build               # writes pitch.odp and pitch.pdf (needs LibreOffice:
 
 Edits made by hand in LibreOffice Impress are lost on the next build: change `build_slides.js` instead, or stop using the script.
 
-Title, 15 content slides (~10 min, then the live 5G demo), a questions slide, and 7 backup slides after a "Backup" divider. Design: graphite and teal (teal is the only accent; 4G blue and 5G orange only where they mean 4G and 5G, as in the charts), Cambria titles and Calibri text, a topic label above each title, key numbers in bold teal, and a radio-signal motif on the dark slides. The colours and fonts are constants at the top of `build_slides.js`.
+Title, 15 content slides (~10 min), a live-demo slide that lists what the 5G demo shows, and 6 backup slides after a "Backup" divider. Design: graphite and teal (teal is the only accent; 4G blue and 5G orange only where they mean 4G and 5G, as in the charts), Cambria titles and Calibri text, a topic label above each title, key numbers in bold teal, and a radio-signal motif on the dark slides. The colours and fonts are constants at the top of `build_slides.js`.
