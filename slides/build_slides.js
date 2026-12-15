@@ -297,7 +297,19 @@ chartSlide({
 });
 
 // ===== Presented by Guilherme: 9-12
-// ---------- 9. Voice jitter
+// ---------- 9. Web and video
+chartSlide({
+  kicker: "Services",
+  title: "Web and video: 5G at 20 MHz loads the page in ~0.5 s",
+  chart: "t20_web",
+  bullets: [
+    "A 2.1 MB page: 5G 20 MHz **526 ms**; at 10 MHz 4G **756 ms** and 5G **788 ms**",
+    "Video start (HLS, first 2 s segment): **214 ms** on 5G 20 MHz, ~300 ms at 10 MHz",
+  ],
+  notes: "Real services over the network: a web page and an HLS video, served from next to the core. At the same bandwidth 4G and 5G load them in the same time; the wider 5G cell is faster.",
+});
+
+// ---------- 10. Voice jitter
 chartSlide({
   kicker: "QoS",
   title: "Voice next to a download: 28 ms jitter, 1 ms with 5G QoS",
@@ -311,7 +323,7 @@ chartSlide({
   notes: "A 64 kbit/s voice stream next to a TCP download. By default 5G is worse than 4G for voice. 5G has the tools to fix it: a dedicated QoS flow with 5QI 1, set up from a policy rule in the core, gets its own radio bearer that the gNB serves first.",
 });
 
-// ---------- 10. RLC queue
+// ---------- 11. RLC queue
 chartSlide({
   kicker: "QoS",
   title: "The jitter is bufferbloat in the gNB's 6.2 MB RLC queue",
@@ -322,18 +334,6 @@ chartSlide({
     "64 KB is too small: TCP falls to **19 Mbit/s**. srsRAN's default stays; RLC_QUEUE=256k is an option",
   ],
   notes: "We first blamed the core's tunnel interface. It was the RLC queue in the gNB. free5GC, which has no such interface, showed the same jitter. Shrinking the queue fixes the delay without costing throughput, until it gets too small.",
-});
-
-// ---------- 11. Slices and CU/DU
-twoChartSlide({
-  kicker: "5G features",
-  title: "Only in 5G: network slices and a split base station",
-  charts: ["t26_slices", "t22_cu_du"],
-  bullets: [
-    "Two slices (SST 1 and SST 3): slice 2 held at **4.8 Mbit/s**, slice 1 gets the rest (19.8). The core signals the cap; tc enforces it",
-    "gNB split into CU + DU over F1: same ping and throughput, **12% more CPU** (175% vs 157% of a core)",
-  ],
-  notes: "Two 5G-only features. Slices: each SIM is subscribed to one slice with its own data network and limit. The split: the open RAN way of building a base station, central unit and distributed unit talking F1. Same service, a little more CPU.",
 });
 
 // ---------- 12. free5GC
@@ -363,16 +363,16 @@ twoChartSlide({
   notes: "Up to six UEs through a GNU Radio broker. The cell saturates at about 29 Mbit/s. Past that point the queues fill and delay explodes. Give one subscriber a higher priority in the core and the gNB serves it first.",
 });
 
-// ---------- 14. Web and video
-chartSlide({
-  kicker: "Services",
-  title: "Web and video: 5G at 20 MHz loads the page in ~0.5 s",
-  chart: "t20_web",
+// ---------- 14. Slices and CU/DU
+twoChartSlide({
+  kicker: "5G features",
+  title: "Only in 5G: network slices and a split base station",
+  charts: ["t26_slices", "t22_cu_du"],
   bullets: [
-    "A 2.1 MB page: 5G 20 MHz **526 ms**; at 10 MHz 4G **756 ms** and 5G **788 ms**",
-    "Video start (HLS, first 2 s segment): **214 ms** on 5G 20 MHz, ~300 ms at 10 MHz",
+    "Two slices (SST 1 and SST 3): slice 2 held at **4.8 Mbit/s**, slice 1 gets the rest (19.8). The core signals the cap; tc enforces it",
+    "gNB split into CU + DU over F1: same ping and throughput, **12% more CPU** (175% vs 157% of a core)",
   ],
-  notes: "Real services over the network: a web page and an HLS video, served from next to the core. At the same bandwidth 4G and 5G load them in the same time; the wider 5G cell is faster.",
+  notes: "Two 5G-only features. Slices: each SIM is subscribed to one slice with its own data network and limit. The split: the open RAN way of building a base station, central unit and distributed unit talking F1. Same service, a little more CPU.",
 });
 
 // ---------- 15. Edge vs cloud
