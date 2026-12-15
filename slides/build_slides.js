@@ -414,9 +414,9 @@ chartSlide({
     bold: true, color: "FFFFFF", margin: 0, valign: "middle" });
   const steps = [
     ["Start the network", "Open5GS core, gNB and UE come up; the UE registers and pings the core"],
-    ["The real internet", "The UE fetches a web page through the 5G network"],
+    ["The real internet", "The UE pings google.com and fetches a web page through the 5G network"],
     ["Throughput", "iperf through the cell, with the gNB's metrics live: MCS, throughput, errors"],
-    ["Live noise", "Noise on the uplink: the gNB lowers the MCS and the rate, then recovers"],
+    ["Live noise", "Noise on the uplink during a TCP upload: the MCS and the rate fall, then recover"],
     ["Wrong key", "A SIM with the wrong key (K) asks to register: the core rejects it"],
   ];
   const y0 = 2.6, rh = 0.82;

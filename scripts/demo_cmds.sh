@@ -2,14 +2,13 @@
 # (bash --rcfile). Each command prints a heading and writes when it started and ended to
 # $RUN_DIR/demo_times.log, so a rehearsal measures itself: run `timing` at the end.
 #   ping           5 pings from the UE to the core
-#   web            a real web page from the UE (needs demo.sh ... --internet)
+#   web            the real Internet from the UE: ping google.com, then a web page (needs demo.sh ... --internet)
 #   speed          8 s TCP download (iperf3), per second
-#   up             TCP upload in the background until `noise off`: watch the gNB's uplink columns
-#   noise <SNR>    uplink noise for an SNR of 16, 11, 6, 3 or 0 dB (T17's levels); noise off removes it and
-#                  stops the upload
-#   fail           the network restarts with a wrong key (K) on the SIM: the core rejects it (~15 s)
-#   fail ue        the same, restarting only the UE (did not reach the core in the 15 Dec rehearsal)
-#   back           the UE restarts with the right key (after fail), Internet on again
+#   noise          ~46 s TCP upload, printed each second, while the uplink noise steps by itself:
+#                  clean, SNR 16, 11 and 6 dB, then off. The gNB's uplink MCS follows.
+#   noise <SNR>    set the uplink noise by hand: SNR 16, 11, 6, 3 or 0 dB (T17's levels), or off
+#   fail           the network restarts with a SIM whose key (K) is wrong: the core rejects it
+#   back           the network restarts with the right key, Internet on again
 #   timing         how long each step took
 # Not a script to run: it is sourced by an interactive shell.
 
@@ -40,100 +39,86 @@ ping() {
 }
 
 web() {
-  mark begin web; heading "A real web page, fetched by the UE through the 5G network"
-  # The page stays in memory: root's curl may not write to a file the user owns in /tmp (fs.protected_regular).
-  local page
-  if page=$(in_ue curl -sS -m 10 -w '\nHTTP %{http_code} from %{remote_ip} in %{time_total} s' https://example.com); then
-    echo "${page##*$'\n'}"
-    grep -o '<title>[^<]*</title>' <<< "$page" | sed 's/<[^>]*>//g; s/^/Page title: /'
+  mark begin web; heading "The real Internet, through the 5G network: ping google.com"
+  in_ue ping -c 3 google.com | grep -E 'bytes from|rtt' || echo "No answer: is the Internet on? ($REPO_DIR/scripts/internet.sh on)"
+  heading "A web page, fetched by the UE"
+  # Into a variable, not a file: root cannot write to a user's file in /tmp (fs.protected_regular).
+  local out
+  if out=$(in_ue curl -sS -m 10 -w '\n%{http_code} %{remote_ip} %{time_total}' https://example.com); then
+    echo "$out" | grep -o '<title>[^<]*</title>' | sed 's/<[^>]*>//g; s/^/Page title: /'
+    echo "$out" | tail -1 | awk '{ printf "HTTP %s from %s in %.2f s\n", $1, $2, $3 }'
   else
-    echo "No answer: is the Internet on? (demo.sh noise --internet, or: $REPO_DIR/scripts/internet.sh on)"
+    echo "No answer: is the Internet on? ($REPO_DIR/scripts/internet.sh on)"
   fi
   mark end web
 }
 
 speed() {
   mark begin speed; heading "Download: TCP through the cell for 8 s"
-  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 8 -R -f m | grep -E 'sec|receiver' | grep -v -E '^- |Interval'
+  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 8 -R -f m | grep -E 'sec' | grep -v sender |
+    awk '{ printf "%5s s  %6s Mbit/s%s\n", substr($3, index($3, "-") + 1), $7, (/receiver/ ? "  (average)" : "") }'
   mark end speed
 }
 
-up() {
-  mark begin up; heading "Upload in the background: watch the gNB's uplink MCS and rate (right half of the table)"
-  # Runs until `noise off` stops it (at most 5 min).
-  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 300 -f m > "$RUN_DIR/demo_up.txt" 2>&1 &
-  disown
-  echo "Now:  noise 16,  noise 11,  noise 6,  noise off"
-}
-
-noise() {   # T17's uplink noise levels under load: noise power (dB full scale) for each SNR
-  local snr=${1:?usage: noise 16|11|6|3|0|off} db
-  case "$snr" in
+set_noise() {   # SNR: T17's uplink noise level (dB full scale) for that SNR under load
+  local db
+  case "$1" in
     16) db=-25 ;; 11) db=-20 ;; 6) db=-15 ;; 3) db=-12 ;; 0) db=-9 ;; off) db=-999 ;;
-    *) echo "usage: noise 16|11|6|3|0|off"; return 1 ;;
+    *) echo "usage: noise [16|11|6|3|0|off]"; return 1 ;;
   esac
-  mark noise "$snr"
-  if [ "$snr" = off ]; then heading "Uplink noise off"; else heading "Uplink noise: SNR about $snr dB"; fi
-  "$REPO_DIR/scripts/noise.sh" ul "$db" > /dev/null || return 1
-  if [ "$snr" = off ]; then
-    sleep 3   # a few seconds of the clean channel before the upload stops
-    sudo pkill -INT -f "^iperf3 -c $SERVER_IP -p $IPERF_PORT -t 300" && echo "Upload stopped." || true
-  else
-    echo "The channel pane shows the measured SNR; the gNB's MCS follows in 1-3 s."
-  fi
+  "$REPO_DIR/scripts/noise.sh" ul "$db" > /dev/null
 }
 
-ue_args() { ps -o args= -C srsue | grep -m1 '^srsue'; }   # the running UE's command line
-
-restart_ue() {   # extra srsUE options...: stop the UE and start it again with the same options plus these
-  local args; args=$(ue_args)
-  [ -n "$args" ] || { echo "No srsUE running."; return 1; }
-  echo "$args" > "$RUN_DIR/demo_ue_args"
-  sudo pkill -INT -x srsue
-  for _ in $(seq 10); do pgrep -x srsue > /dev/null || break; sleep 1; done
-  pgrep -x srsue > /dev/null && sudo pkill -KILL -x srsue
-  # shellcheck disable=SC2086  # the UE's options, one word each
-  (cd "$REPO_DIR/config/5g" && sudo setsid nohup stdbuf -oL -eL $args "$@" > "$RUN_DIR/ue.out" 2>&1 < /dev/null &)
+noise() {
+  if [ $# -gt 0 ]; then   # by hand
+    set_noise "$1" || return 1
+    mark noise "$1"
+    if [ "$1" = off ]; then heading "Uplink noise off"; else heading "Uplink noise: SNR about $1 dB"; fi
+    return 0
+  fi
+  mark begin noise; heading "Upload over TCP while noise is added to the uplink (gNB: uplink MCS, right half)"
+  set_noise off
+  # One line per second: time, rate, and the SNR in force. The noise steps run alongside.
+  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 46 -f m --forceflush |
+    awk -v f="$RUN_DIR/demo_snr" '/sec/ && !/sender|receiver/ {
+      snr = "clean"; if ((getline s < f) > 0) snr = s; close(f)
+      printf "%5s s  %6s Mbit/s   SNR %s\n", substr($3, index($3, "-") + 1), $7, snr; fflush() }' &
+  local iperf=$!
+  echo clean > "$RUN_DIR/demo_snr"
+  local snr
+  sleep 8
+  for snr in 16 11 6; do
+    set_noise "$snr"; mark noise "$snr"; echo "$snr dB" > "$RUN_DIR/demo_snr"; sleep 10
+  done
+  set_noise off; mark noise off; echo "clean" > "$RUN_DIR/demo_snr"
+  wait "$iperf"
+  mark end noise
 }
 
 fail() {
   local before; before=$(amf_log | grep -c 'Authentication reject')
   mark begin fail; heading "A SIM with the wrong key (K): does the network let it in?"
-  if [ "${1:-}" = ue ]; then
-    restart_ue "--usim.k=$BAD_K" || { mark end fail; return 1; }
-  else
-    # The whole network again, the UE with the wrong key. The start script waits for a PDU session that never
-    # comes, so it runs in the background and the reject ends the wait here.
-    ue_args > "$RUN_DIR/demo_ue_args"
-    "$REPO_DIR/scripts/stop_5g.sh" > /dev/null
-    UE_ARGS="--usim.k=$BAD_K" ATTACH_TIMEOUT=60 "$REPO_DIR/scripts/start_5g_noise.sh" > "$RUN_DIR/demo_fail_start.txt" 2>&1 &
-    disown
-  fi
+  # The whole network restarts with the bad key: restarting only srsUE leaves the noise channel waiting on the old UE.
+  "$REPO_DIR/scripts/stop_5g.sh" > /dev/null 2>&1
+  UE_ARGS="--usim.k=$BAD_K" ATTACH_TIMEOUT=60 "$REPO_DIR/scripts/start_5g_noise.sh" > /dev/null 2>&1 < /dev/null &
+  disown
   for _ in $(seq 40); do
     if [ "$(amf_log | grep -c 'Authentication reject')" -gt "$before" ]; then
-      amf_log | grep -E 'Authentication (failure|reject)' | tail -3 | sed -E 's/^.*(\[gmm\]|\[amf\]) //; s/ \(\.\.\/src.*//'
+      amf_log | grep -E 'Authentication (failure|reject)' | tail -2 | sed -E 's/^[0-9/]+ //; s/ \(\.\.\/src.*//'
       echo "Rejected: the UE could not prove it holds the subscriber's key (5G-AKA, cause #20)."
       mark end fail; return 0
     fi
     sleep 1
   done
-  echo "No reject after 40 s. See $RUN_DIR/ue.out and $RUN_DIR/demo_fail_start.txt"
+  echo "No reject after 40 s: see $RUN_DIR/ue.out and the core pane."
   mark end fail; return 1
 }
 
 back() {
-  mark begin back; heading "The UE again, with the right key"
-  local args; args=$(cat "$RUN_DIR/demo_ue_args" 2>/dev/null)
-  if [ "${1:-}" = ue ] && [ -n "$(ue_args)" ] && [ -n "$args" ]; then
-    sudo pkill -INT -x srsue; sleep 2
-    # shellcheck disable=SC2086
-    (cd "$REPO_DIR/config/5g" && sudo setsid nohup stdbuf -oL -eL $args > "$RUN_DIR/ue.out" 2>&1 < /dev/null &)
-  else
-    pkill -f '[s]tart_5g_noise[.]sh' 2>/dev/null   # fail's start script, if still waiting
-    "$REPO_DIR/scripts/stop_5g.sh" > /dev/null; "$REPO_DIR/scripts/start_5g_noise.sh" > /dev/null
-  fi
-  for _ in $(seq 40); do grep -q 'PDU Session Establishment successful' "$RUN_DIR/ue.out" 2>/dev/null && break; sleep 1; done
-  grep -m1 'PDU Session Establishment successful' "$RUN_DIR/ue.out" || echo "No PDU session yet; see $RUN_DIR/ue.out"
+  mark begin back; heading "The network again, with the right key"
+  pkill -f '[s]tart_5g_noise[.]sh' 2> /dev/null   # fail's start script, still waiting for a session
+  "$REPO_DIR/scripts/stop_5g.sh" > /dev/null 2>&1
+  "$REPO_DIR/scripts/start_5g_noise.sh" | tail -1
   "$REPO_DIR/scripts/internet.sh" on > /dev/null 2>&1
   mark end back
 }
@@ -143,11 +128,11 @@ timing() {   # each step's duration, and the total from the first to the last ma
     NR == 1 { t0 = $1 }
     $2 == "begin" { b[$3] = $1 }
     $2 == "end" { printf "%-8s %6.1f s\n", $3, $1 - b[$3] }
-    $2 == "noise" { printf "  noise %-4s at %6.1f s\n", $3, $1 - t0 }
+    $2 == "noise" { printf "  noise %-5s at %6.1f s\n", $3, $1 - t0 }
     { last = $1 }
     END { if (NR) printf "total    %6.1f s (first to last mark)\n", last - t0 }' "$TIMES"
 }
 
 sudo -v   # the password now, before the audience is watching
 clear
-printf '\e[1;36mPresenter commands:\e[0m ping  web  speed  up  noise 16|11|6|off  fail  (back  timing)\n'
+printf '\e[1;36mPresenter commands:\e[0m ping  web  speed  noise  fail   (noise <SNR>  back  timing)\n'

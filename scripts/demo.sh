@@ -5,7 +5,7 @@
 # Usage: ./scripts/demo.sh [5g|4g|multi|noise] [--internet]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
 #        noise: the pitch demo (T32). 5G with the GNU Radio noise channel (start_5g_noise.sh, 10 MHz) and a
 #        layout for a projector: gNB metrics rows only, a presenter shell with short commands
-#        (scripts/demo_cmds.sh: ping, web, speed, up, noise <SNR>, fail, timing), the channel's SNR, and
+#        (scripts/demo_cmds.sh: ping, web, speed, noise, fail, timing), the channel's SNR, and
 #        the AMF's registration and reject lines. Every step's time goes to /tmp/srsran-5g/demo_times.log.
 #        --internet: the UEs also reach the Internet (internet.sh, T33); the UE shells show a curl to try
 #        ./scripts/demo.sh stop            closes the layout and stops the network
