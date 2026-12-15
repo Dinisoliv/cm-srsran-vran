@@ -416,9 +416,10 @@ chartSlide({
     ["Start the network", "Open5GS core, gNB and UE come up; the UE registers and pings the core"],
     ["The real internet", "The UE fetches a web page through the 5G network"],
     ["Throughput", "iperf through the cell, with the gNB's metrics live: MCS, throughput, errors"],
-    ["Live noise", "Noise added to the radio: the MCS and the throughput fall, then recover"],
+    ["Live noise", "Noise on the uplink: the gNB lowers the MCS and the rate, then recovers"],
+    ["Wrong key", "A SIM with the wrong key (K) asks to register: the core rejects it"],
   ];
-  const y0 = 2.75, rh = 0.95;
+  const y0 = 2.6, rh = 0.82;
   steps.forEach(([head, sub], i) => {
     const y = y0 + i * rh;
     s.addShape(pres.shapes.OVAL, { x: M + 0.3, y: y + 0.2, w: 0.46, h: 0.46, fill: { color: TEAL }, line: { type: "none" } });
@@ -428,7 +429,7 @@ chartSlide({
       { text: sub, options: { fontSize: 15, color: ON_DARK } }],
       { x: M + 1.0, y, w: 8.6, h: rh - 0.08, isTextBox: true, fontFace: FONT, valign: "middle", margin: 0 });
   });
-  s.addNotes("Now the live demo. We start the 5G network and ping, open a real web page from the UE, run iperf with the gNB metrics on screen, and add noise live to watch the MCS fall.");
+  s.addNotes("Now the live demo. We start the 5G network and ping, open a real web page from the UE, run iperf with the gNB metrics on screen, add noise to the uplink and watch the MCS fall, and finally try a SIM with the wrong key: the core rejects it.");
 }
 
 section = "Backup";

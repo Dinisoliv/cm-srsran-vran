@@ -2,7 +2,11 @@
 # T14: live demo. Starts the network with one command, then shows it in a tmux layout: the cell's console
 # (per-UE metrics, one row per second), the UE console, the core's log, and a shell inside each UE
 # that is already pinging the core.
-# Usage: ./scripts/demo.sh [5g|4g|multi] [--internet]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
+# Usage: ./scripts/demo.sh [5g|4g|multi|noise] [--internet]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
+#        noise: the pitch demo (T32). 5G with the GNU Radio noise channel (start_5g_noise.sh, 10 MHz) and a
+#        layout for a projector: gNB metrics rows only, a presenter shell with short commands
+#        (scripts/demo_cmds.sh: ping, web, speed, up, noise <SNR>, fail, timing), the channel's SNR, and
+#        the AMF's registration and reject lines. Every step's time goes to /tmp/srsran-5g/demo_times.log.
 #        --internet: the UEs also reach the Internet (internet.sh, T33); the UE shells show a curl to try
 #        ./scripts/demo.sh stop            closes the layout and stops the network
 # In tmux: Ctrl-b then an arrow key moves between panes, Ctrl-b z zooms one, Ctrl-b d leaves it running.
@@ -19,7 +23,7 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 MODE="${1:-5g}"
 INTERNET="${2:-}"
 [ "$MODE" = --internet ] && { MODE=5g; INTERNET=--internet; }
-case "$INTERNET" in ""|--internet) ;; *) echo "usage: $0 [5g|4g|multi|stop] [--internet]" >&2; exit 1 ;; esac
+case "$INTERNET" in ""|--internet) ;; *) echo "usage: $0 [5g|4g|multi|noise|stop] [--internet]" >&2; exit 1 ;; esac
 SESSION=demo
 IPERF_PID=/tmp/demo_iperf3_   # + UE number + .pid
 
@@ -42,12 +46,17 @@ fi
 case "$MODE" in
   5g)    START=start_5g.sh;          RUN=/tmp/srsran-5g; SERVER_IP=10.45.0.1;  UES=(1) ;;
   multi) START=start_5g_multi_ue.sh; RUN=/tmp/srsran-5g; SERVER_IP=10.45.0.1;  UES=(1 2) ;;
+  noise) START=start_5g_noise.sh;    RUN=/tmp/srsran-5g; SERVER_IP=10.45.0.1;  UES=(1) ;;
   4g)    START=start_4g.sh;          RUN=/tmp/srsran-4g; SERVER_IP=172.16.0.1; UES=(1) ;;
-  *) echo "usage: $0 [5g|4g|multi|stop]" >&2; exit 1 ;;
+  *) echo "usage: $0 [5g|4g|multi|noise|stop]" >&2; exit 1 ;;
 esac
 
+# noise: time every step from here (demo_cmds.sh adds the presenter's steps).
+TIMES=$RUN/demo_times.log
+if [ "$MODE" = noise ]; then mkdir -p "$RUN"; echo "$(date +%s.%N) begin start" > "$TIMES"; fi
 "$REPO_DIR/scripts/$START"
 [ -n "$INTERNET" ] && "$REPO_DIR/scripts/internet.sh" on
+[ "$MODE" = noise ] && echo "$(date +%s.%N) end start" >> "$TIMES"
 
 # One iperf3 server per UE on the core side (port 520n), so the UE shells can run throughput tests at the
 # same time: a server handles one test at a time.
@@ -62,6 +71,30 @@ else
   CORE="docker logs -f --tail 20 open5gs-amf"
 fi
 CELL=$([ "$MODE" = 4g ] && echo enb || echo gnb)
+
+if [ "$MODE" = noise ]; then
+  # Layout for the projector:  gNB metrics rows (top, full width) / presenter shell | channel SNR over core.
+  # tail -F: fail full restarts the network, which recreates the .out files.
+  GNB_ROWS="tail -n +1 -F $RUN/gnb.out 2>/dev/null | grep --line-buffered -E '^ *pci +rnti|^ +[0-9]+ +[0-9a-f]+ +[|]'"
+  SNR="tail -n 2 -F $RUN/noise.out 2>/dev/null | grep --line-buffered -E '^(DL|UL):'"
+  KEY='gNB-N2 accepted.* in master|InitialUEMessage|Registration (request|complete)|Authentication|[Rr]eject|PDU Session'
+  CORE_KEY="$CORE 2>&1 | grep --line-buffered -E '$KEY' | sed -u -E 's/^[0-9/]+ //; s/ \\(\\.\\.\\/src.*//'"
+  tmux new-session -d -s "$SESSION" -x 200 -y 50 -n noise "bash -c \"$GNB_ROWS\""
+  tmux set -t "$SESSION" pane-border-status top
+  tmux set -t "$SESSION" mouse on
+  tmux set -t "$SESSION" remain-on-exit on   # a pane whose command ends stays, so the layout does not shift
+  tmux select-pane -t "$SESSION:0.0" -T "gNB metrics: downlink (left) | uplink (right), one row per second"
+  tmux split-window -t "$SESSION:0.0" -v -l 55% \
+    "REPO_DIR=$REPO_DIR RUN_DIR=$RUN bash --rcfile $REPO_DIR/scripts/demo_cmds.sh -i"
+  tmux select-pane -T "presenter"
+  tmux split-window -t "$SESSION:0.1" -h -l 45% "bash -c \"$SNR\""
+  tmux select-pane -T "channel: power and SNR per direction"
+  tmux split-window -t "$SESSION:0.2" -v -l 70% "bash -c \"$CORE_KEY\""
+  tmux select-pane -T "core (AMF): registration and rejects"
+  tmux select-pane -t "$SESSION:0.1"
+  if [ -n "${TMUX:-}" ]; then tmux switch-client -t "$SESSION"; else tmux attach -t "$SESSION"; fi
+  exit 0
+fi
 
 ue_shell() {   # n: a root shell in the UE's namespace that starts with a ping; Ctrl-C stops the ping only
   local hint="echo; echo 'UE$1 shell (netns ue$1). Try:  iperf3 -c $SERVER_IP -p 520$1 -t 10 -R  (download), without -R (upload)'"
