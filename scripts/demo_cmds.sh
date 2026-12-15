@@ -4,7 +4,10 @@
 #   ping           5 pings from the UE to the core
 #   web            the real Internet from the UE: ping google.com, then a web page (needs demo.sh ... --internet)
 #   speed          8 s TCP download (iperf3), per second
-#   qos            the operator caps this subscriber at 5 Mbit/s (tc on ogstun, T21): the same download, capped
+#   qos            voice QoS as in T34: during a TCP download, two identical voice streams (64 kbit/s), one in its
+#                  own QoS flow (5QI 1, port 5203, the PCC rule demo.sh turns on), one in the default flow
+#                  (5QI 9, port 5204); their jitter side by side, once a second
+#   cap            the operator caps this subscriber at 5 Mbit/s (tc on ogstun, T21): the same download, capped
 #   noise          ~46 s TCP upload, printed each second, while the uplink noise steps by itself:
 #                  clean, SNR 16, 11 and 6 dB, then off. The gNB's uplink MCS follows.
 #   noise <SNR>    set the uplink noise by hand: SNR 16, 11, 6, 3 or 0 dB (T17's levels), or off
@@ -69,12 +72,41 @@ speed() {
 }
 
 qos() {
-  mark begin qos; heading "QoS: the operator caps this subscriber at 5 Mbit/s, then the same download"
-  "$REPO_DIR/scripts/qos_cap.sh" tc 5 > /dev/null || { mark end qos; return 1; }
+  mark begin qos; heading "Voice next to a download: one voice call in its own QoS flow (5QI 1), one in the default flow (5QI 9)"
+  ( voice_run )
+  mark end qos
+}
+
+jitter() { awk '{ for (i = 2; i <= NF; i++) if ($i == "ms") j = $(i - 1) } END { print (j == "" ? "-" : j) }'; }
+last_row() { grep -E 'sec' "$1" 2> /dev/null | grep -v -E 'sender|receiver' | tail -1; }
+
+voice_run() {   # in a subshell (qos): no job numbers for the background streams
+  local d="$RUN_DIR/voice" i tcp v1 v9
+  rm -rf "$d"; mkdir -p "$d"
+  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 16 -R -f m --forceflush > "$d/tcp.txt" 2>&1 &
+  sleep 2   # the download fills the gNB's queue first
+  in_ue iperf3 -c "$SERVER_IP" -p 5203 -u -b 64K -l 160 -t 12 -R --forceflush > "$d/5qi1.txt" 2>&1 &
+  in_ue iperf3 -c "$SERVER_IP" -p 5204 -u -b 64K -l 160 -t 12 -R --forceflush > "$d/5qi9.txt" 2>&1 &
+  printf '         %-14s %-26s %s\n' "TCP download" "voice A, own flow (5QI 1)" "voice B, default flow (5QI 9)"
+  for i in $(seq 12); do
+    sleep 1
+    tcp=$(last_row "$d/tcp.txt" | awk '{ print $7 }')
+    v1=$(last_row "$d/5qi1.txt" | jitter); v9=$(last_row "$d/5qi9.txt" | jitter)
+    printf '%5s s  %-14s %-26s %s\n' "$i" "${tcp:--} Mbit/s" "jitter $v1 ms" "jitter $v9 ms"
+  done
+  wait
+  v1=$(grep receiver "$d/5qi1.txt" | jitter); v9=$(grep receiver "$d/5qi9.txt" | jitter)
+  printf '\e[1mAverage jitter: voice A (5QI 1) %s ms, voice B (5QI 9) %s ms\e[0m\n' "$v1" "$v9"
+  [ "$v1" = - ] && echo "No voice flow? The PCC rule applies at registration: ./scripts/voice_qos.sh show"
+}
+
+cap() {
+  mark begin cap; heading "A rate cap: the operator limits this subscriber to 5 Mbit/s, then the same download"
+  "$REPO_DIR/scripts/qos_cap.sh" tc 5 > /dev/null || { mark end cap; return 1; }
   echo "Cap set on the core's side (tc on ogstun): Open5GS signals the AMBR but does not enforce it."
   download ue1 "$SERVER_IP" "$IPERF_PORT" 8
   "$REPO_DIR/scripts/qos_cap.sh" tc off > /dev/null; echo "Cap removed."
-  mark end qos
+  mark end cap
 }
 
 uncap() {   # remove qos's and slices' caps, if any are left
@@ -186,4 +218,4 @@ timing() {   # each step's duration, and the total from the first to the last ma
 
 sudo -v   # the password now, before the audience is watching
 clear
-printf '\e[1;36mPresenter commands:\e[0m ping  web  speed  qos  noise  slices  fail   (noise <SNR>  back  timing)\n'
+printf '\e[1;36mPresenter commands:\e[0m ping  web  speed  qos  noise  slices  fail   (cap  noise <SNR>  back  timing)\n'

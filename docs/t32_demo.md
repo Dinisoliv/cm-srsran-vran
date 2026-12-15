@@ -68,14 +68,15 @@ Then type these in the presenter pane, in order:
 | 2 | `ping` | ~30 ms replies | 5 s | The scheduling-request wait plus ~19.5 ms fixed (latency slide) |
 | 3 | `web` | Pings to google.com, then "Example Domain", HTTP 200 | 5 s | This UE is on the real Internet through our 5G network |
 | 4 | `speed` | ~23 Mbit/s each second; gNB downlink MCS 28 | 10 s | A 10 MHz cell with no errors: the highest MCS |
-| 5 | `qos` | The operator caps this UE at 5 Mbit/s; the same download now gives ~4.8 Mbit/s; cap removed | 12 s | QoS: a rate cap per subscriber. Open5GS signals the AMBR but does not enforce it, so `tc` on the core's interface does (T21) |
+| 5 | `qos` | A 16 s TCP download with two identical voice calls (64 kbit/s) inside it: voice A in its own QoS flow (5QI 1), voice B in the default flow (5QI 9). One line per second with the TCP rate and both jitters, then the averages. Expected from T34 (20 MHz): ~1 ms for A, ~28 ms for B | 16 s | QoS as 5G does it: the core's policy puts voice in a 5QI 1 flow, the gNB gives it its own radio bearer and serves it first, so it does not wait behind the download (T34) |
 | 6 | `noise` | A TCP upload, one line per second with the SNR in force. The noise steps by itself: 8 s clean, then SNR 16, 11 and 6 dB for 10 s each, then clean again. Upload ~23 → ~19 → ~12 → ~8 → ~23 Mbit/s; uplink MCS 28 → ~25 → ~14 → ~10 → 28 | 47 s | Link adaptation: the gNB measures the SINR and picks a safer MCS, and the TCP connection keeps going |
 | 7 | `slices` | The network restarts with 2 UEs: UE1 on slice 1 (10.45.x, DNN internet), UE2 on slice 2 (10.46.x, SST 3, DNN iot), capped at 5 Mbit/s. Both download at once: UE1 ~20, UE2 ~4.8 Mbit/s. The gNB pane shows two rows per second, one per UE | ~40 s? | Two UEs in one cell, each on its own slice with its own network and its own limit (T16, T26) |
 | 8 | `fail` | Core pane: `Authentication failure [20]`, `Authentication reject` | ~20 s | The SIM cannot prove it holds the key: 5G-AKA rejects it |
 
-About 3 minutes of commands and 6 or more with talking, over the 4–5 minutes the demo has. If the rehearsal runs long, drop `qos` (slices shows a cap too) or `fail`. `slices`' time is a guess until a rehearsal: the 2-UE start goes through the GNU Radio broker.
+About 3 minutes of commands and 6 or more with talking, over the 4–5 minutes the demo has. If the rehearsal runs long, drop `fail` first, then `noise`. `slices`' time is a guess until a rehearsal: the 2-UE start goes through the GNU Radio broker.
 
 - Noise is on the uplink only. On the downlink srsUE always reports CQI 15, and the link breaks below ~9 dB SNR (T17).
+- `qos` needs T34's PCC rule (`voice_qos.sh on`: downlink UDP from port 5203 goes in a 5QI 1 flow) before the UE registers. `demo.sh noise` turns it on before starting and starts iperf3 servers on ports 5203 and 5204; `demo.sh stop` turns it off again, since other tests expect no rule. It also needs srsUE built with `srsran4g_nr_extra_drb.patch` (`build_srsran4g.sh` applies it). Voice B on port 5204 is the control: the rule does not match it. Only the downlink is classified (srsUE ignores the QoS rules), so both streams go core → UE.
 - `slices` restarts the network as in `slices.sh` (`start_5g_multi_ue.sh` with the slice-2 SIM as UE2), caps all of `ogstun2` (slice 2) each way, and starts an iperf3 server on 10.46.0.1:5202. `fail` and `back` go back to one UE with the noise channel and remove the caps; so does `demo.sh stop`.
 - `fail` restarts the whole network with a wrong K on the SIM and prints the core's reject as soon as it comes. Restarting only srsUE does not work (rehearsal 1): the noise channel keeps waiting for the old UE.
 
@@ -83,6 +84,7 @@ About 3 minutes of commands and 6 or more with talking, over the 4–5 minutes t
 
 | Command | What it does |
 |---|---|
+| `cap` | The operator caps this UE at 5 Mbit/s (`tc` on `ogstun`, T21), the same download gives ~4.8 Mbit/s, then the cap is removed. Open5GS signals the AMBR but does not enforce it |
 | `noise 16`, `noise 11`, `noise 6`, `noise 3`, `noise 0`, `noise off` | Sets the uplink noise by hand, for questions |
 | `back` | Restarts the network with the right key after `fail`, and turns the Internet on again |
 | `timing` | How long each step took (rehearsals) |

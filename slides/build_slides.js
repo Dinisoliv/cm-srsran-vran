@@ -415,7 +415,7 @@ chartSlide({
   const steps = [
     ["Start the network", "Open5GS core, gNB and UE come up; the UE registers and pings the core"],
     ["The real internet", "The UE pings google.com and fetches a web page through the 5G network"],
-    ["Throughput and QoS", "iperf with the gNB's metrics live; then the operator caps the UE at 5 Mbit/s"],
+    ["Throughput and QoS", "Voice in its own 5QI 1 flow keeps ~1 ms jitter during a download"],
     ["Live noise", "Noise on the uplink during a TCP upload: the MCS and the rate fall, then recover"],
     ["Two UEs, two slices", "UE2 on slice 2, capped at 5 Mbit/s; UE1 on slice 1 gets the rest of the cell"],
     ["Wrong key", "A SIM with the wrong key (K) asks to register: the core rejects it"],
@@ -430,7 +430,7 @@ chartSlide({
       { text: sub, options: { fontSize: 15, color: ON_DARK } }],
       { x: M + 1.0, y, w: 8.6, h: rh - 0.08, isTextBox: true, fontFace: FONT, valign: "middle", margin: 0 });
   });
-  s.addNotes("Now the live demo. We start the 5G network and ping, open a real web page from the UE, run iperf with the gNB metrics on screen, cap the UE at 5 Mbit/s, add noise to the uplink and watch the MCS fall, restart with two UEs on two slices, and finally try a SIM with the wrong key: the core rejects it.");
+  s.addNotes("Now the live demo. We start the 5G network and ping, open a real web page from the UE, run iperf with the gNB metrics on screen, show two voice calls next to a download, one in its own 5QI 1 QoS flow and one not, add noise to the uplink and watch the MCS fall, restart with two UEs on two slices, and finally try a SIM with the wrong key: the core rejects it.");
 }
 
 section = "Backup";

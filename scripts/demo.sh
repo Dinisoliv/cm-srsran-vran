@@ -5,7 +5,7 @@
 # Usage: ./scripts/demo.sh [5g|4g|multi|noise] [--internet]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
 #        noise: the pitch demo (T32). 5G with the GNU Radio noise channel (start_5g_noise.sh, 10 MHz) and a
 #        layout for a projector: gNB metrics rows only, a presenter shell with short commands
-#        (scripts/demo_cmds.sh: ping, web, speed, qos, noise, slices, fail, timing), the channel's SNR, and
+#        (scripts/demo_cmds.sh: ping, web, speed, qos (5QI 1 voice), noise, slices, fail, timing), the channel's SNR, and
 #        the AMF's registration and reject lines. Every step's time goes to /tmp/srsran-5g/demo_times.log.
 #        --internet: the UEs also reach the Internet (internet.sh, T33); the UE shells show a curl to try
 #        ./scripts/demo.sh stop            closes the layout and stops the network
@@ -33,7 +33,9 @@ if [ "$MODE" = stop ]; then
   for f in "$IPERF_PID"*.pid; do
     [ -e "$f" ] && sudo kill "$(sudo cat "$f")" 2>/dev/null; sudo rm -f "$f"
   done
-  # T32: caps the presenter commands may have left (qos on ogstun, slices on ogstun2)
+  # T32: the voice rule demo.sh noise turned on (other tests expect none), and the caps the presenter
+  # commands may have left (cap on ogstun, slices on ogstun2)
+  "$REPO_DIR/scripts/voice_qos.sh" off >/dev/null 2>&1 || true
   sudo tc qdisc del dev ogstun root 2>/dev/null; sudo tc qdisc del dev ogstun ingress 2>/dev/null
   sudo tc qdisc del dev ogstun2 root 2>/dev/null; sudo tc qdisc del dev ogstun2 ingress 2>/dev/null
   if pgrep -x srsenb >/dev/null || pgrep -x srsepc >/dev/null; then "$REPO_DIR/scripts/stop_4g.sh"; fi
@@ -56,7 +58,11 @@ esac
 
 # noise: time every step from here (demo_cmds.sh adds the presenter's steps).
 TIMES=$RUN/demo_times.log
-if [ "$MODE" = noise ]; then mkdir -p "$RUN"; echo "$(date +%s.%N) begin start" > "$TIMES"; fi
+if [ "$MODE" = noise ]; then
+  mkdir -p "$RUN"; echo "$(date +%s.%N) begin start" > "$TIMES"
+  # T34's voice rule (5QI 1 for downlink UDP from port 5203), before the UE registers: the qos command uses it.
+  "$REPO_DIR/scripts/voice_qos.sh" on > /dev/null || echo "voice_qos.sh on failed: qos will show no 5QI 1 flow" >&2
+fi
 "$REPO_DIR/scripts/$START"
 [ -n "$INTERNET" ] && "$REPO_DIR/scripts/internet.sh" on
 [ "$MODE" = noise ] && echo "$(date +%s.%N) end start" >> "$TIMES"
@@ -64,6 +70,10 @@ if [ "$MODE" = noise ]; then mkdir -p "$RUN"; echo "$(date +%s.%N) begin start" 
 # One iperf3 server per UE on the core side (port 520n), so the UE shells can run throughput tests at the
 # same time: a server handles one test at a time.
 for n in "${UES[@]}"; do sudo iperf3 -s -B "$SERVER_IP" -p "520$n" -D --pidfile "$IPERF_PID$n.pid"; done
+# noise: the qos command's two voice streams, port 5203 (5QI 1 flow) and 5204 (default flow)
+if [ "$MODE" = noise ]; then
+  for p in 5203 5204; do sudo iperf3 -s -B "$SERVER_IP" -p "$p" -D --pidfile "${IPERF_PID}v$p.pid"; done
+fi
 
 # Core log: the AMF and SMF for 5G (registration and PDU session), srsEPC for 4G.
 if [ "$MODE" = 4g ]; then
