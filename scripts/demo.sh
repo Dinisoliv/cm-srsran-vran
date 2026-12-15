@@ -31,15 +31,19 @@ if [ "$MODE" = stop ]; then
   tmux kill-session -t "$SESSION" 2>/dev/null || true
   # iperf3 writes its pidfile as root, readable by root only
   for f in "$IPERF_PID"*.pid; do
-    [ -e "$f" ] && sudo kill "$(sudo cat "$f")" 2>/dev/null; sudo rm -f "$f"
+    [ -e "$f" ] && { sudo kill "$(sudo cat "$f")" 2>/dev/null || true; }; sudo rm -f "$f"
   done
   # T32: the voice rule demo.sh noise turned on (other tests expect none), and the caps the presenter
   # commands may have left (cap on ogstun, slices on ogstun2)
   "$REPO_DIR/scripts/voice_qos.sh" off >/dev/null 2>&1 || true
-  sudo tc qdisc del dev ogstun root 2>/dev/null; sudo tc qdisc del dev ogstun ingress 2>/dev/null
-  sudo tc qdisc del dev ogstun2 root 2>/dev/null; sudo tc qdisc del dev ogstun2 ingress 2>/dev/null
+  # tc fails when there is no cap to remove; with set -e that must not end the stop early.
+  for dev in ogstun ogstun2; do
+    sudo tc qdisc del dev "$dev" root 2>/dev/null || true
+    sudo tc qdisc del dev "$dev" ingress 2>/dev/null || true
+  done
   if pgrep -x srsenb >/dev/null || pgrep -x srsepc >/dev/null; then "$REPO_DIR/scripts/stop_4g.sh"; fi
-  if pgrep -x 'gnb|srsdu|srscu' >/dev/null || pgrep -x srsue >/dev/null; then "$REPO_DIR/scripts/stop_5g.sh"; fi
+  if pgrep -x 'gnb|srsdu|srscu' >/dev/null || pgrep -x srsue >/dev/null ||
+     pgrep -f '[n]oise_channel[.]py|[m]ulti_ue_broker[.]py' >/dev/null; then "$REPO_DIR/scripts/stop_5g.sh"; fi
   exit 0
 fi
 
