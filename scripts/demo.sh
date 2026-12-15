@@ -2,13 +2,14 @@
 # T14: live demo. Starts the network with one command, then shows it in a tmux layout: the cell's console
 # (per-UE metrics, one row per second), the UE console, the core's log, and a shell inside each UE
 # that is already pinging the core.
-# Usage: ./scripts/demo.sh [5g|4g|multi|noise] [--internet]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
-#        noise: the pitch demo (T32). 5G with the GNU Radio noise channel (start_5g_noise.sh, 10 MHz) and a
+# Usage: ./scripts/demo.sh [5g|4g|multi|noise|pitch] [--internet]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
+#        pitch: the pitch demo (T32), the same as noise --internet. See docs/t32_demo.md.
+#        noise: 5G with the GNU Radio noise channel (start_5g_noise.sh, 10 MHz) and a
 #        layout for a projector: gNB metrics rows only, a presenter shell with short commands
-#        (scripts/demo_cmds.sh: ping, web, speed, qos (5QI 1 voice), noise, slices, fail, timing), the channel's SNR, and
+#        (scripts/demo_cmds.sh: ping, web, speed, qos (5QI 1 voice), noise, slices, fail, timing, quit), the channel's SNR, and
 #        the AMF's registration and reject lines. Every step's time goes to /tmp/srsran-5g/demo_times.log.
 #        --internet: the UEs also reach the Internet (internet.sh, T33); the UE shells show a curl to try
-#        ./scripts/demo.sh stop            closes the layout and stops the network
+#        ./scripts/demo.sh stop            stops the network and closes the layout (DEMO_KEEP_TMUX=1: leaves it open)
 # In tmux: Ctrl-b then an arrow key moves between panes, Ctrl-b z zooms one, Ctrl-b d leaves it running.
 # Run `tmux attach -t demo` to come back.
 set -euo pipefail
@@ -23,17 +24,17 @@ REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 MODE="${1:-5g}"
 INTERNET="${2:-}"
 [ "$MODE" = --internet ] && { MODE=5g; INTERNET=--internet; }
-case "$INTERNET" in ""|--internet) ;; *) echo "usage: $0 [5g|4g|multi|noise|stop] [--internet]" >&2; exit 1 ;; esac
+[ "$MODE" = pitch ] && { MODE=noise; INTERNET=--internet; }
+case "$INTERNET" in ""|--internet) ;; *) echo "usage: $0 [5g|4g|multi|noise|pitch|stop] [--internet]" >&2; exit 1 ;; esac
 SESSION=demo
 IPERF_PID=/tmp/demo_iperf3_   # + UE number + .pid
 
 if [ "$MODE" = stop ]; then
-  tmux kill-session -t "$SESSION" 2>/dev/null || true
   # iperf3 writes its pidfile as root, readable by root only
   for f in "$IPERF_PID"*.pid; do
     [ -e "$f" ] && { sudo kill "$(sudo cat "$f")" 2>/dev/null || true; }; sudo rm -f "$f"
   done
-  # T32: the voice rule demo.sh noise turned on (other tests expect none), and the caps the presenter
+  # T32: the voice rule demo.sh noise/pitch turned on (other tests expect none), and the caps the presenter
   # commands may have left (cap on ogstun, slices on ogstun2)
   "$REPO_DIR/scripts/voice_qos.sh" off >/dev/null 2>&1 || true
   # tc fails when there is no cap to remove; with set -e that must not end the stop early.
@@ -44,6 +45,8 @@ if [ "$MODE" = stop ]; then
   if pgrep -x srsenb >/dev/null || pgrep -x srsepc >/dev/null; then "$REPO_DIR/scripts/stop_4g.sh"; fi
   if pgrep -x 'gnb|srsdu|srscu' >/dev/null || pgrep -x srsue >/dev/null ||
      pgrep -f '[n]oise_channel[.]py|[m]ulti_ue_broker[.]py' >/dev/null; then "$REPO_DIR/scripts/stop_5g.sh"; fi
+  # The layout last: run from inside it (the presenter's quit), killing it first would stop this script too.
+  [ -n "${DEMO_KEEP_TMUX:-}" ] || tmux kill-session -t "$SESSION" 2>/dev/null || true
   exit 0
 fi
 
@@ -57,7 +60,7 @@ case "$MODE" in
   multi) START=start_5g_multi_ue.sh; RUN=/tmp/srsran-5g; SERVER_IP=10.45.0.1;  UES=(1 2) ;;
   noise) START=start_5g_noise.sh;    RUN=/tmp/srsran-5g; SERVER_IP=10.45.0.1;  UES=(1) ;;
   4g)    START=start_4g.sh;          RUN=/tmp/srsran-4g; SERVER_IP=172.16.0.1; UES=(1) ;;
-  *) echo "usage: $0 [5g|4g|multi|noise|stop]" >&2; exit 1 ;;
+  *) echo "usage: $0 [5g|4g|multi|noise|pitch|stop]" >&2; exit 1 ;;
 esac
 
 # noise: time every step from here (demo_cmds.sh adds the presenter's steps).

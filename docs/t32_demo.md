@@ -2,7 +2,7 @@
 
 The pitch ends with a live 5G demo, on slide 17. This page says how to run it: what to set up before the pitch, what to type on stage, what the audience sees, and what to do if something fails.
 
-The demo runs `scripts/demo.sh noise`. It starts 5G with the GNU Radio noise channel in the radio link (`start_5g_noise.sh`). That is a 10 MHz cell, so expect ~23 Mbit/s, not the ~50 of the 20 MHz cell. The short commands in the presenter pane come from `scripts/demo_cmds.sh`.
+The demo runs `scripts/demo.sh pitch` (the same as `demo.sh noise --internet`). It starts 5G with the GNU Radio noise channel in the radio link (`start_5g_noise.sh`). That is a 10 MHz cell, so expect ~23 Mbit/s, not the ~50 of the 20 MHz cell. The short commands in the presenter pane come from `scripts/demo_cmds.sh`.
 
 ## Before the pitch
 
@@ -38,7 +38,7 @@ The last command must say "parsed OK". If it does not, delete the file at once (
 ## Run the demo
 
 ```bash
-./scripts/demo.sh noise --internet
+./scripts/demo.sh pitch
 ```
 
 It starts the network, turns on the UE's Internet access, and opens this tmux layout:
@@ -76,7 +76,7 @@ Then type these in the presenter pane, in order:
 About 3 minutes of commands and 6 or more with talking, over the 4–5 minutes the demo has. If the rehearsal runs long, drop `fail` first, then `noise`. `slices`' time is a guess until a rehearsal: the 2-UE start goes through the GNU Radio broker.
 
 - Noise is on the uplink only. On the downlink srsUE always reports CQI 15, and the link breaks below ~9 dB SNR (T17).
-- `qos` needs T34's PCC rule (`voice_qos.sh on`: downlink UDP from port 5203 goes in a 5QI 1 flow) before the UE registers. `demo.sh noise` turns it on before starting and starts iperf3 servers on ports 5203 and 5204; `demo.sh stop` turns it off again, since other tests expect no rule. It also needs srsUE built with `srsran4g_nr_extra_drb.patch` (`build_srsran4g.sh` applies it). Voice B on port 5204 is the control: the rule does not match it. Only the downlink is classified (srsUE ignores the QoS rules), so both streams go core → UE.
+- `qos` needs T34's PCC rule (`voice_qos.sh on`: downlink UDP from port 5203 goes in a 5QI 1 flow) before the UE registers. `demo.sh pitch` turns it on before starting and starts iperf3 servers on ports 5203 and 5204; `demo.sh stop` turns it off again, since other tests expect no rule. It also needs srsUE built with `srsran4g_nr_extra_drb.patch` (`build_srsran4g.sh` applies it). Voice B on port 5204 is the control: the rule does not match it. Only the downlink is classified (srsUE ignores the QoS rules), so both streams go core → UE.
 - `slices` restarts the network as in `slices.sh` (`start_5g_multi_ue.sh` with the slice-2 SIM as UE2), caps all of `ogstun2` (slice 2) each way, and starts an iperf3 server on 10.46.0.1:5202. `fail` and `back` go back to one UE with the noise channel and remove the caps; so does `demo.sh stop`.
 - `fail` restarts the whole network with a wrong K on the SIM and prints the core's reject as soon as it comes. Restarting only srsUE does not work (rehearsal 1): the noise channel keeps waiting for the old UE.
 
@@ -88,6 +88,7 @@ About 3 minutes of commands and 6 or more with talking, over the 4–5 minutes t
 | `noise 16`, `noise 11`, `noise 6`, `noise 3`, `noise 0`, `noise off` | Sets the uplink noise by hand, for questions |
 | `back` | Restarts the network with the right key after `fail`, and turns the Internet on again |
 | `timing` | How long each step took (rehearsals) |
+| `quit` | Ends the demo: stops the network, removes the caps and the voice rule, removes the sudo setting (`/etc/sudoers.d/demo-pitch`) if it is there, forgets the password, and closes the layout |
 
 ## Reading the gNB pane
 
@@ -139,8 +140,9 @@ What to point at:
 | ✓ | Command |
 |---|---|
 | ☐ | `timing` in the presenter pane (rehearsals only) |
-| ☐ | `Ctrl-b d` to leave the layout, then `./scripts/demo.sh stop` |
-| ☐ | `sudo rm /etc/sudoers.d/demo-pitch` |
+| ☐ | `quit` in the presenter pane: stops everything, removes the sudo setting, closes the layout |
+
+Without the presenter pane (it was closed, or the layout is stuck): `./scripts/demo.sh stop`, then `sudo rm -f /etc/sudoers.d/demo-pitch`.
 
 ## Rehearsal timings
 

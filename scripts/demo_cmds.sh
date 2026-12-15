@@ -1,4 +1,4 @@
-# T32: the presenter's commands for the live demo. demo.sh noise loads this file in the "presenter" pane
+# T32: the presenter's commands for the live demo. demo.sh pitch loads this file in the "presenter" pane
 # (bash --rcfile). Each command prints a heading and writes when it started and ended to
 # $RUN_DIR/demo_times.log, so a rehearsal measures itself: run `timing` at the end.
 #   ping           5 pings from the UE to the core
@@ -16,6 +16,7 @@
 #   fail           the network restarts with a SIM whose key (K) is wrong: the core rejects it
 #   back           the network restarts with the right key, Internet on again
 #   timing         how long each step took
+#   quit           stops everything, removes the sudo setting (/etc/sudoers.d/demo-pitch) if on, closes the layout
 # Not a script to run: it is sourced by an interactive shell.
 
 REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -61,8 +62,8 @@ web() {
 
 download() {   # netns server port seconds [label]: a TCP download, one line per second, then the average
   sudo ip netns exec "$1" iperf3 -c "$2" -p "$3" -t "$4" -R -f m --forceflush | grep --line-buffered -E 'sec' |
-    grep --line-buffered -v sender | awk -v l="${5:-}" '{ printf "%s%5s s  %6s Mbit/s%s\n", l,
-      substr($3, index($3, "-") + 1), $7, (/receiver/ ? "  (average)" : ""); fflush() }'
+    grep --line-buffered -v sender | awk -v l="${5:-}" '{ printf "%s%-9s %-13s%s\n", l,
+      substr($3, index($3, "-") + 1) " s", $7 " Mbit/s", (/receiver/ ? " (average)" : ""); fflush() }'
 }
 
 speed() {
@@ -87,12 +88,12 @@ voice_run() {   # in a subshell (qos): no job numbers for the background streams
   sleep 2   # the download fills the gNB's queue first
   in_ue iperf3 -c "$SERVER_IP" -p 5203 -u -b 64K -l 160 -t 12 -R --forceflush > "$d/5qi1.txt" 2>&1 &
   in_ue iperf3 -c "$SERVER_IP" -p 5204 -u -b 64K -l 160 -t 12 -R --forceflush > "$d/5qi9.txt" 2>&1 &
-  printf '         %-14s %-26s %s\n' "TCP download" "voice A, own flow (5QI 1)" "voice B, default flow (5QI 9)"
+  printf '%-6s %-14s %-27s %s\n' "Time" "TCP download" "Voice A, own flow (5QI 1)" "Voice B, default flow (5QI 9)"
   for i in $(seq 12); do
     sleep 1
     tcp=$(last_row "$d/tcp.txt" | awk '{ print $7 }')
     v1=$(last_row "$d/5qi1.txt" | jitter); v9=$(last_row "$d/5qi9.txt" | jitter)
-    printf '%5s s  %-14s %-26s %s\n' "$i" "${tcp:--} Mbit/s" "jitter $v1 ms" "jitter $v9 ms"
+    printf '%-6s %-14s %-27s %s\n' "$i s" "${tcp:--} Mbit/s" "jitter $v1 ms" "jitter $v9 ms"
   done
   wait
   v1=$(grep receiver "$d/5qi1.txt" | jitter); v9=$(grep receiver "$d/5qi9.txt" | jitter)
@@ -166,7 +167,7 @@ noise_sweep() {   # in a subshell (noise), so the shell prints no job numbers fo
   in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 46 -f m --forceflush |
     awk -v f="$RUN_DIR/demo_snr" '/sec/ && !/sender|receiver/ {
       snr = "clean"; if ((getline s < f) > 0) snr = s; close(f)
-      printf "%5s s  %6s Mbit/s   SNR %s\n", substr($3, index($3, "-") + 1), $7, snr; fflush() }' &
+      printf "%-9s %-13s SNR %s\n", substr($3, index($3, "-") + 1) " s", $7 " Mbit/s", snr; fflush() }' &
   local iperf=$!
   echo clean > "$RUN_DIR/demo_snr"
   local snr
@@ -206,6 +207,19 @@ back() {
   mark end back
 }
 
+quit() {   # the end of the pitch: the network, the caps, the voice rule, the sudo setting, and this layout
+  heading "Closing the demo"
+  DEMO_KEEP_TMUX=1 "$REPO_DIR/scripts/demo.sh" stop
+  # The one-password-for-all-terminals setting from docs/t32_demo.md, if it is there; then forget the password.
+  if sudo test -e /etc/sudoers.d/demo-pitch; then
+    sudo rm -f /etc/sudoers.d/demo-pitch && echo "Removed /etc/sudoers.d/demo-pitch: sudo asks per terminal again."
+  fi
+  sudo -k
+  echo "Done. Closing the layout."
+  sleep 2
+  tmux kill-session -t demo 2> /dev/null
+}
+
 timing() {   # each step's duration, and the total from the first to the last mark
   awk '
     NR == 1 { t0 = $1 }
@@ -218,4 +232,4 @@ timing() {   # each step's duration, and the total from the first to the last ma
 
 sudo -v   # the password now, before the audience is watching
 clear
-printf '\e[1;36mPresenter commands:\e[0m ping  web  speed  qos  noise  slices  fail   (cap  noise <SNR>  back  timing)\n'
+printf '\e[1;36mPresenter commands:\e[0m ping  web  speed  qos  noise  slices  fail   (cap  noise <SNR>  back  timing  quit)\n'

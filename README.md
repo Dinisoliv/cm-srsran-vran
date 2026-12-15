@@ -210,7 +210,7 @@ CORE=free5gc ./scripts/start_5g.sh && CORE=free5gc ./scripts/measure.sh 5g_free5
 ```bash
 ./scripts/demo.sh            # 5G; also: demo.sh 4g, demo.sh multi (2 UEs)
 ./scripts/demo.sh 5g --internet   # T33: the UEs can also open real web pages
-./scripts/demo.sh noise --internet   # T32: the pitch demo (live noise, wrong key), see docs/t32_demo.md
+./scripts/demo.sh pitch      # T32: the pitch demo (voice QoS, live noise, slices, wrong key), see docs/t32_demo.md
 ./scripts/demo.sh stop       # closes the layout and stops the network
 ./scripts/test.sh            # start, ping, 5 s iperf3 each way, stop: PASS/FAIL for 4G and 5G (~2 min)
 ```
