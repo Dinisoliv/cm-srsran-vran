@@ -50,7 +50,7 @@ It starts the network, turns on the UE's Internet access, and opens this tmux la
 │ demo$ ping                                │ DL: signal … SNR off              │
 │ demo$ web                                 │ UL: signal … SNR 11.0 dB          │
 │ demo$ speed                               ├─ core (AMF) ──────────────────────┤
-│ demo$ noise                               │ Registration request              │
+│ demo$ qos ; noise ; slices                │ Registration request              │
 │ demo$ fail                                │ Authentication reject             │
 └───────────────────────────────────────────┴───────────────────────────────────┘
 ```
@@ -68,12 +68,15 @@ Then type these in the presenter pane, in order:
 | 2 | `ping` | ~30 ms replies | 5 s | The scheduling-request wait plus ~19.5 ms fixed (latency slide) |
 | 3 | `web` | Pings to google.com, then "Example Domain", HTTP 200 | 5 s | This UE is on the real Internet through our 5G network |
 | 4 | `speed` | ~23 Mbit/s each second; gNB downlink MCS 28 | 10 s | A 10 MHz cell with no errors: the highest MCS |
-| 5 | `noise` | A TCP upload, one line per second with the SNR in force. The noise steps by itself: 8 s clean, then SNR 16, 11 and 6 dB for 10 s each, then clean again. Upload ~23 → ~19 → ~12 → ~8 → ~23 Mbit/s; uplink MCS 28 → ~25 → ~14 → ~10 → 28 | 47 s | Link adaptation: the gNB measures the SINR and picks a safer MCS, and the TCP connection keeps going |
-| 6 | `fail` | Core pane: `Authentication failure [20]`, `Authentication reject` | ~20 s | The SIM cannot prove it holds the key: 5G-AKA rejects it |
+| 5 | `qos` | The operator caps this UE at 5 Mbit/s; the same download now gives ~4.8 Mbit/s; cap removed | 12 s | QoS: a rate cap per subscriber. Open5GS signals the AMBR but does not enforce it, so `tc` on the core's interface does (T21) |
+| 6 | `noise` | A TCP upload, one line per second with the SNR in force. The noise steps by itself: 8 s clean, then SNR 16, 11 and 6 dB for 10 s each, then clean again. Upload ~23 → ~19 → ~12 → ~8 → ~23 Mbit/s; uplink MCS 28 → ~25 → ~14 → ~10 → 28 | 47 s | Link adaptation: the gNB measures the SINR and picks a safer MCS, and the TCP connection keeps going |
+| 7 | `slices` | The network restarts with 2 UEs: UE1 on slice 1 (10.45.x, DNN internet), UE2 on slice 2 (10.46.x, SST 3, DNN iot), capped at 5 Mbit/s. Both download at once: UE1 ~20, UE2 ~4.8 Mbit/s. The gNB pane shows two rows per second, one per UE | ~40 s? | Two UEs in one cell, each on its own slice with its own network and its own limit (T16, T26) |
+| 8 | `fail` | Core pane: `Authentication failure [20]`, `Authentication reject` | ~20 s | The SIM cannot prove it holds the key: 5G-AKA rejects it |
 
-About 1.5–2 minutes of commands, 4–5 minutes with talking.
+About 3 minutes of commands and 6 or more with talking, over the 4–5 minutes the demo has. If the rehearsal runs long, drop `qos` (slices shows a cap too) or `fail`. `slices`' time is a guess until a rehearsal: the 2-UE start goes through the GNU Radio broker.
 
 - Noise is on the uplink only. On the downlink srsUE always reports CQI 15, and the link breaks below ~9 dB SNR (T17).
+- `slices` restarts the network as in `slices.sh` (`start_5g_multi_ue.sh` with the slice-2 SIM as UE2), caps all of `ogstun2` (slice 2) each way, and starts an iperf3 server on 10.46.0.1:5202. `fail` and `back` go back to one UE with the noise channel and remove the caps; so does `demo.sh stop`.
 - `fail` restarts the whole network with a wrong K on the SIM and prints the core's reject as soon as it comes. Restarting only srsUE does not work (rehearsal 1): the noise channel keeps waiting for the old UE.
 
 ### Other presenter commands
@@ -147,7 +150,9 @@ Every step writes when it started and ended to `/tmp/srsran-5g/demo_times.log`, 
 | ping | 4.1 s | |
 | web | 0.2 s (curl could not write its temp file: fixed) | |
 | speed | 9.0 s, 21–25 Mbit/s | |
+| qos | (not in rehearsal 1) | |
 | noise | 78 s by hand; the upload ended before `noise off`. Now one command, ~47 s | |
+| slices | (not in rehearsal 1) | |
 | fail | 29.8 s, no reject (UE-only restart); then `fail full` 38.7 s, rejected | |
 | total, first to last mark | 9 min 9 s, with the retries and talking | |
 

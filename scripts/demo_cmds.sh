@@ -4,9 +4,12 @@
 #   ping           5 pings from the UE to the core
 #   web            the real Internet from the UE: ping google.com, then a web page (needs demo.sh ... --internet)
 #   speed          8 s TCP download (iperf3), per second
+#   qos            the operator caps this subscriber at 5 Mbit/s (tc on ogstun, T21): the same download, capped
 #   noise          ~46 s TCP upload, printed each second, while the uplink noise steps by itself:
 #                  clean, SNR 16, 11 and 6 dB, then off. The gNB's uplink MCS follows.
 #   noise <SNR>    set the uplink noise by hand: SNR 16, 11, 6, 3 or 0 dB (T17's levels), or off
+#   slices         the network restarts with 2 UEs on 2 slices (T16, T26): UE1 on slice 1 (DNN internet),
+#                  UE2 on slice 2 (SST 3, DNN iot), slice 2 capped at 5 Mbit/s; both download at once
 #   fail           the network restarts with a SIM whose key (K) is wrong: the core rejects it
 #   back           the network restarts with the right key, Internet on again
 #   timing         how long each step took
@@ -53,11 +56,55 @@ web() {
   mark end web
 }
 
+download() {   # netns server port seconds [label]: a TCP download, one line per second, then the average
+  sudo ip netns exec "$1" iperf3 -c "$2" -p "$3" -t "$4" -R -f m --forceflush | grep --line-buffered -E 'sec' |
+    grep --line-buffered -v sender | awk -v l="${5:-}" '{ printf "%s%5s s  %6s Mbit/s%s\n", l,
+      substr($3, index($3, "-") + 1), $7, (/receiver/ ? "  (average)" : ""); fflush() }'
+}
+
 speed() {
   mark begin speed; heading "Download: TCP through the cell for 8 s"
-  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 8 -R -f m | grep -E 'sec' | grep -v sender |
-    awk '{ printf "%5s s  %6s Mbit/s%s\n", substr($3, index($3, "-") + 1), $7, (/receiver/ ? "  (average)" : "") }'
+  download ue1 "$SERVER_IP" "$IPERF_PORT" 8
   mark end speed
+}
+
+qos() {
+  mark begin qos; heading "QoS: the operator caps this subscriber at 5 Mbit/s, then the same download"
+  "$REPO_DIR/scripts/qos_cap.sh" tc 5 > /dev/null || { mark end qos; return 1; }
+  echo "Cap set on the core's side (tc on ogstun): Open5GS signals the AMBR but does not enforce it."
+  download ue1 "$SERVER_IP" "$IPERF_PORT" 8
+  "$REPO_DIR/scripts/qos_cap.sh" tc off > /dev/null; echo "Cap removed."
+  mark end qos
+}
+
+uncap() {   # remove qos's and slices' caps, if any are left
+  "$REPO_DIR/scripts/qos_cap.sh" tc off > /dev/null 2>&1
+  sudo tc qdisc del dev ogstun2 root 2> /dev/null; sudo tc qdisc del dev ogstun2 ingress 2> /dev/null
+  return 0
+}
+
+slices() {
+  mark begin slices; heading "Two UEs on two network slices: the network restarts with 2 UEs"
+  local sst sd dnn2 imsi2 cap
+  read -r imsi2 dnn2 sst sd cap < <(. "$REPO_DIR/config/5g/subscriber.env"
+    echo "$SLICE2_IMSI $SLICE2_APN $SLICE2_SST $SLICE2_SD $SLICE2_AMBR_MBPS")
+  pkill -f '[s]tart_5g_noise[.]sh' 2> /dev/null   # fail's start script, if it is still waiting
+  uncap; "$REPO_DIR/scripts/stop_5g.sh" > /dev/null 2>&1
+  UE2_IMSI=$imsi2 UE2_ARGS="--nas.apn=$dnn2" "$REPO_DIR/scripts/start_5g_multi_ue.sh" > "$RUN_DIR/demo_slices.txt" 2>&1 ||
+    { tail -3 "$RUN_DIR/demo_slices.txt"; mark end slices; return 1; }
+  "$REPO_DIR/scripts/internet.sh" on > /dev/null 2>&1
+  [ -e /tmp/demo_iperf3_2.pid ] || sudo iperf3 -s -B 10.46.0.1 -p 5202 -D --pidfile /tmp/demo_iperf3_2.pid
+  # The whole of ogstun2 is slice 2: cap it each way, as in slices.sh.
+  sudo tc qdisc add dev ogstun2 root tbf rate "${cap}mbit" burst 64k latency 100ms
+  sudo tc qdisc add dev ogstun2 handle ffff: ingress
+  sudo tc filter add dev ogstun2 parent ffff: protocol ip u32 match u32 0 0 police rate "${cap}mbit" burst 256k drop flowid :1
+  awk -v sst="$sst" -v sd="$sd" -v dnn="$dnn2" -v cap="$cap" '
+    $1 == 1 { printf "UE1  %-12s slice 1: SST 1, DNN internet       no cap\n", $3 }
+    $1 == 2 { printf "UE2  %-12s slice 2: SST %s SD %s, DNN %s   capped at %s Mbit/s\n", $3, sst, sd, dnn, cap }' "$RUN_DIR/ues.txt"
+  heading "Both UEs download at the same time (gNB pane: one row per UE)"
+  # In a subshell: an interactive shell would print job numbers for the background download.
+  ( download ue1 10.45.0.1 5201 10 "UE1 slice 1 " & download ue2 10.46.0.1 5202 10 "UE2 slice 2 "; wait )
+  mark end slices
 }
 
 set_noise() {   # SNR: T17's uplink noise level (dB full scale) for that SNR under load
@@ -78,6 +125,11 @@ noise() {
   fi
   mark begin noise; heading "Upload over TCP while noise is added to the uplink (gNB: uplink MCS, right half)"
   set_noise off
+  ( noise_sweep )
+  mark end noise
+}
+
+noise_sweep() {   # in a subshell (noise), so the shell prints no job numbers for the background upload
   # One line per second: time, rate, and the SNR in force. The noise steps run alongside.
   in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 46 -f m --forceflush |
     awk -v f="$RUN_DIR/demo_snr" '/sec/ && !/sender|receiver/ {
@@ -92,14 +144,13 @@ noise() {
   done
   set_noise off; mark noise off; echo "clean" > "$RUN_DIR/demo_snr"
   wait "$iperf"
-  mark end noise
 }
 
 fail() {
   local before; before=$(amf_log | grep -c 'Authentication reject')
   mark begin fail; heading "A SIM with the wrong key (K): does the network let it in?"
   # The whole network restarts with the bad key: restarting only srsUE leaves the noise channel waiting on the old UE.
-  "$REPO_DIR/scripts/stop_5g.sh" > /dev/null 2>&1
+  uncap; "$REPO_DIR/scripts/stop_5g.sh" > /dev/null 2>&1
   UE_ARGS="--usim.k=$BAD_K" ATTACH_TIMEOUT=60 "$REPO_DIR/scripts/start_5g_noise.sh" > /dev/null 2>&1 < /dev/null &
   disown
   for _ in $(seq 40); do
@@ -117,7 +168,7 @@ fail() {
 back() {
   mark begin back; heading "The network again, with the right key"
   pkill -f '[s]tart_5g_noise[.]sh' 2> /dev/null   # fail's start script, still waiting for a session
-  "$REPO_DIR/scripts/stop_5g.sh" > /dev/null 2>&1
+  uncap; "$REPO_DIR/scripts/stop_5g.sh" > /dev/null 2>&1
   "$REPO_DIR/scripts/start_5g_noise.sh" | tail -1
   "$REPO_DIR/scripts/internet.sh" on > /dev/null 2>&1
   mark end back
@@ -135,4 +186,4 @@ timing() {   # each step's duration, and the total from the first to the last ma
 
 sudo -v   # the password now, before the audience is watching
 clear
-printf '\e[1;36mPresenter commands:\e[0m ping  web  speed  noise  fail   (noise <SNR>  back  timing)\n'
+printf '\e[1;36mPresenter commands:\e[0m ping  web  speed  qos  noise  slices  fail   (noise <SNR>  back  timing)\n'

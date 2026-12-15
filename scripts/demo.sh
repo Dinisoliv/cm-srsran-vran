@@ -5,7 +5,7 @@
 # Usage: ./scripts/demo.sh [5g|4g|multi|noise] [--internet]   (default 5g; multi = 2 UEs, start_5g_multi_ue.sh)
 #        noise: the pitch demo (T32). 5G with the GNU Radio noise channel (start_5g_noise.sh, 10 MHz) and a
 #        layout for a projector: gNB metrics rows only, a presenter shell with short commands
-#        (scripts/demo_cmds.sh: ping, web, speed, noise, fail, timing), the channel's SNR, and
+#        (scripts/demo_cmds.sh: ping, web, speed, qos, noise, slices, fail, timing), the channel's SNR, and
 #        the AMF's registration and reject lines. Every step's time goes to /tmp/srsran-5g/demo_times.log.
 #        --internet: the UEs also reach the Internet (internet.sh, T33); the UE shells show a curl to try
 #        ./scripts/demo.sh stop            closes the layout and stops the network
@@ -33,6 +33,9 @@ if [ "$MODE" = stop ]; then
   for f in "$IPERF_PID"*.pid; do
     [ -e "$f" ] && sudo kill "$(sudo cat "$f")" 2>/dev/null; sudo rm -f "$f"
   done
+  # T32: caps the presenter commands may have left (qos on ogstun, slices on ogstun2)
+  sudo tc qdisc del dev ogstun root 2>/dev/null; sudo tc qdisc del dev ogstun ingress 2>/dev/null
+  sudo tc qdisc del dev ogstun2 root 2>/dev/null; sudo tc qdisc del dev ogstun2 ingress 2>/dev/null
   if pgrep -x srsenb >/dev/null || pgrep -x srsepc >/dev/null; then "$REPO_DIR/scripts/stop_4g.sh"; fi
   if pgrep -x 'gnb|srsdu|srscu' >/dev/null || pgrep -x srsue >/dev/null; then "$REPO_DIR/scripts/stop_5g.sh"; fi
   exit 0
