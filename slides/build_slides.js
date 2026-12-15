@@ -151,6 +151,7 @@ function table(slide, rows, opts) {
     valign: "middle", margin: [4, 6, 4, 6], ...opts });
 }
 
+// ===== Presented by Rafael: 1-4
 // ---------- 1. Title
 {
   const s = addSlide("DARK");
@@ -239,6 +240,7 @@ chartSlide({
   s.addNotes("We captured the attach and the registration on both the radio and the core side. 5G's core is service based: about ten functions talking HTTP/2, 46 requests for one registration. End to end it still takes about the same time as 4G. The failure lab shows 5G rejecting a foreign SIM earlier, and a misconfigured gNB never starting its cell.");
 }
 
+// ===== Presented by Dinis: 5-8
 // ---------- 5. T15
 chartSlide({
   kicker: "4G vs 5G",
@@ -294,20 +296,8 @@ chartSlide({
   notes: "Lower SNR, lower MCS, lower throughput with the error rate kept low: that is link adaptation. The uplink is textbook. The downlink depends on the UE's feedback, and srsUE always says the channel is perfect, so the gNB only adapts from HARQ errors.",
 });
 
-// ---------- 9. Many UEs
-twoChartSlide({
-  kicker: "Many UEs",
-  title: "Five UEs saturate the cell; priority (ARP) protects one of them",
-  charts: ["t16_saturation", "t16_priority"],
-  bullets: [
-    "6.5 Mbit/s per UE: at 5 UEs (29 Mbit/s in total) the cell is full and ping goes from **16 ms to 1.1 s**",
-    "UE1 with ARP priority 1 keeps **6.5 Mbit/s and 16 ms** while the others queue",
-    "Needed a srsUE patch: the second UE became a copy of the first",
-  ],
-  notes: "Up to six UEs through a GNU Radio broker. The cell saturates at about 29 Mbit/s. Past that point the queues fill and delay explodes. Give one subscriber a higher priority in the core and the gNB serves it first.",
-});
-
-// ---------- 10. Voice jitter
+// ===== Presented by Guilherme: 9-12
+// ---------- 9. Voice jitter
 chartSlide({
   kicker: "QoS",
   title: "Voice next to a download: 28 ms jitter, 1 ms with 5G QoS",
@@ -321,7 +311,7 @@ chartSlide({
   notes: "A 64 kbit/s voice stream next to a TCP download. By default 5G is worse than 4G for voice. 5G has the tools to fix it: a dedicated QoS flow with 5QI 1, set up from a policy rule in the core, gets its own radio bearer that the gNB serves first.",
 });
 
-// ---------- 11. RLC queue
+// ---------- 10. RLC queue
 chartSlide({
   kicker: "QoS",
   title: "The jitter is bufferbloat in the gNB's 6.2 MB RLC queue",
@@ -334,7 +324,7 @@ chartSlide({
   notes: "We first blamed the core's tunnel interface. It was the RLC queue in the gNB. free5GC, which has no such interface, showed the same jitter. Shrinking the queue fixes the delay without costing throughput, until it gets too small.",
 });
 
-// ---------- 12. Slices and CU/DU
+// ---------- 11. Slices and CU/DU
 twoChartSlide({
   kicker: "5G features",
   title: "Only in 5G: network slices and a split base station",
@@ -346,7 +336,34 @@ twoChartSlide({
   notes: "Two 5G-only features. Slices: each SIM is subscribed to one slice with its own data network and limit. The split: the open RAN way of building a base station, central unit and distributed unit talking F1. Same service, a little more CPU.",
 });
 
-// ---------- 13. Web and video
+// ---------- 12. free5GC
+chartSlide({
+  kicker: "5G cores",
+  title: "Two 5G cores: same data plane, slower signalling on free5GC",
+  chart: "t29_free5gc",
+  bullets: [
+    "Data plane the same: TCP 53 / 54 Mbit/s down, 67 up; ping 29 / 28 ms",
+    "Time in the core per registration: Open5GS **~30 ms**; free5GC **262 ms** cold, **79 ms** warm",
+    "free5GC asks the NRF for discovery and OAuth2 tokens on each registration; Open5GS goes through an SCP",
+  ],
+  notes: "We swapped the 5G core. User data runs the same. Registration does not: free5GC's functions look each other up in the NRF and fetch tokens, about 70 HTTP/2 requests cold. Tokens are cached when warm; discovery is not.",
+});
+
+// ===== Presented by André: 13-17
+// ---------- 13. Many UEs
+twoChartSlide({
+  kicker: "Many UEs",
+  title: "Five UEs saturate the cell; priority (ARP) protects one of them",
+  charts: ["t16_saturation", "t16_priority"],
+  bullets: [
+    "6.5 Mbit/s per UE: at 5 UEs (29 Mbit/s in total) the cell is full and ping goes from **16 ms to 1.1 s**",
+    "UE1 with ARP priority 1 keeps **6.5 Mbit/s and 16 ms** while the others queue",
+    "Needed a srsUE patch: the second UE became a copy of the first",
+  ],
+  notes: "Up to six UEs through a GNU Radio broker. The cell saturates at about 29 Mbit/s. Past that point the queues fill and delay explodes. Give one subscriber a higher priority in the core and the gNB serves it first.",
+});
+
+// ---------- 14. Web and video
 chartSlide({
   kicker: "Services",
   title: "Web and video: 5G at 20 MHz loads the page in ~0.5 s",
@@ -358,7 +375,7 @@ chartSlide({
   notes: "Real services over the network: a web page and an HLS video, served from next to the core. At the same bandwidth 4G and 5G load them in the same time; the wider 5G cell is faster.",
 });
 
-// ---------- 14. Edge vs cloud
+// ---------- 15. Edge vs cloud
 chartSlide({
   kicker: "Edge vs cloud",
   title: "+100 ms to the server makes a page 3–4× slower",
@@ -368,19 +385,6 @@ chartSlide({
     "With 100 ms added (a cloud on another continent): **2.26 s and 2.00 s**; video start 0.2–0.3 s → 1.2 s",
   ],
   notes: "A web page and HLS video served from the core side, with delay added to stand in for a server further away. The radio difference between 4G and 5G is small next to the distance. That is the case for edge computing.",
-});
-
-// ---------- 15. free5GC
-chartSlide({
-  kicker: "5G cores",
-  title: "Two 5G cores: same data plane, slower signalling on free5GC",
-  chart: "t29_free5gc",
-  bullets: [
-    "Data plane the same: TCP 53 / 54 Mbit/s down, 67 up; ping 29 / 28 ms",
-    "Time in the core per registration: Open5GS **~30 ms**; free5GC **262 ms** cold, **79 ms** warm",
-    "free5GC asks the NRF for discovery and OAuth2 tokens on each registration; Open5GS goes through an SCP",
-  ],
-  notes: "We swapped the 5G core. User data runs the same. Registration does not: free5GC's functions look each other up in the NRF and fetch tokens, about 70 HTTP/2 requests cold. Tokens are cached when warm; discovery is not.",
 });
 
 // ---------- 16. Problems
@@ -493,8 +497,15 @@ pres.write({ outputType: "nodebuffer" }).then(async buf => {
     zip.file(name, xml.replace(/(<\/a:r>)<a:pPr indent="0" marL="0"><a:buNone\/><\/a:pPr>/g, "$1"));
   }
   fs.writeFileSync(PPTX, await zip.generateAsync({ type: "nodebuffer" }));
-  soffice(["--convert-to", "odp", "--outdir", __dirname, PPTX]);
-  soffice(["--convert-to", "pdf", "--outdir", __dirname, path.join(__dirname, "pitch.odp")]);
+  // Convert inside BUILD and copy out: LibreOffice silently refuses to overwrite a deck that is open in Impress.
+  soffice(["--convert-to", "odp", "--outdir", BUILD, PPTX]);
+  const odp = path.join(BUILD, "pitch.odp");
+  soffice(["--convert-to", "pdf", "--outdir", BUILD, odp]);
+  for (const f of ["pitch.odp", "pitch.pdf"]) {
+    const src = path.join(BUILD, f);
+    if (!fs.existsSync(src)) throw new Error(`LibreOffice did not write ${f}`);
+    fs.copyFileSync(src, path.join(__dirname, f));
+  }
   fs.rmSync(BUILD, { recursive: true, force: true });
   console.log("wrote", path.join(__dirname, "pitch.odp"), "and pitch.pdf");
 });
