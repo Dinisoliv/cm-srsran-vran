@@ -1,0 +1,7 @@
+{
+  "name": "cm-srsran-vran-slides",
+  "private": true,
+  "description": "Builds the pitch deck (T32): npm install, then npm run build",
+  "scripts": { "build": "node build_slides.js" },
+  "dependencies": { "jszip": "^3.10.1", "pptxgenjs": "^3.12.0" }
+}
