@@ -31,6 +31,9 @@ PS1='\[\e[1;36m\]demo\[\e[0m\]$ '
 mark() { echo "$(date +%s.%N) $*" >> "$TIMES"; }
 heading() { printf '\n\e[1;36m▶ %s\e[0m\n' "$*"; }
 in_ue() { sudo ip netns exec ue1 "$@"; }
+# Commands that run in the background (or next to others) get no terminal: input from /dev/null, output and
+# errors to a file or pipe. A sudo attached to the terminal puts it in raw mode while its command runs, and
+# then every line printed meanwhile starts where the last one ended (a staircase).
 amf_log() {   # the AMF's log, from systemd's Open5GS or the Docker one
   if [ -f /var/log/open5gs/amf.log ] || systemctl is-active --quiet open5gs-amfd; then
     sudo cat /var/log/open5gs/amf.log
@@ -61,7 +64,7 @@ web() {
 }
 
 download() {   # netns server port seconds [label]: a TCP download, one line per second, then the average
-  sudo ip netns exec "$1" iperf3 -c "$2" -p "$3" -t "$4" -R -f m --forceflush | grep --line-buffered -E 'sec' |
+  sudo ip netns exec "$1" iperf3 -c "$2" -p "$3" -t "$4" -R -f m --forceflush < /dev/null 2>&1 | grep --line-buffered -E 'sec' |
     grep --line-buffered -v sender | awk -v l="${5:-}" '{ printf "%s%-9s %-13s%s\n", l,
       substr($3, index($3, "-") + 1) " s", $7 " Mbit/s", (/receiver/ ? " (average)" : ""); fflush() }'
 }
@@ -75,6 +78,7 @@ speed() {
 qos() {
   mark begin qos; heading "Voice next to a download: one voice call in its own QoS flow (5QI 1), one in the default flow (5QI 9)"
   ( voice_run )
+  stty sane 2> /dev/null   # in case a sudo was stopped while it held the terminal in raw mode
   mark end qos
 }
 
@@ -84,10 +88,10 @@ last_row() { grep -E 'sec' "$1" 2> /dev/null | grep -v -E 'sender|receiver' | ta
 voice_run() {   # in a subshell (qos): no job numbers for the background streams
   local d="$RUN_DIR/voice" i tcp v1 v9
   rm -rf "$d"; mkdir -p "$d"
-  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 16 -R -f m --forceflush > "$d/tcp.txt" 2>&1 &
+  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 16 -R -f m --forceflush > "$d/tcp.txt" 2>&1 < /dev/null &
   sleep 2   # the download fills the gNB's queue first
-  in_ue iperf3 -c "$SERVER_IP" -p 5203 -u -b 64K -l 160 -t 12 -R --forceflush > "$d/5qi1.txt" 2>&1 &
-  in_ue iperf3 -c "$SERVER_IP" -p 5204 -u -b 64K -l 160 -t 12 -R --forceflush > "$d/5qi9.txt" 2>&1 &
+  in_ue iperf3 -c "$SERVER_IP" -p 5203 -u -b 64K -l 160 -t 12 -R --forceflush > "$d/5qi1.txt" 2>&1 < /dev/null &
+  in_ue iperf3 -c "$SERVER_IP" -p 5204 -u -b 64K -l 160 -t 12 -R --forceflush > "$d/5qi9.txt" 2>&1 < /dev/null &
   printf '%-6s %-14s %-27s %s\n' "Time" "TCP download" "Voice A, own flow (5QI 1)" "Voice B, default flow (5QI 9)"
   for i in $(seq 12); do
     sleep 1
@@ -137,6 +141,7 @@ slices() {
   heading "Both UEs download at the same time (gNB pane: one row per UE)"
   # In a subshell: an interactive shell would print job numbers for the background download.
   ( download ue1 10.45.0.1 5201 10 "UE1 slice 1 " & download ue2 10.46.0.1 5202 10 "UE2 slice 2 "; wait )
+  stty sane 2> /dev/null   # in case a sudo was stopped while it held the terminal in raw mode
   mark end slices
 }
 
@@ -159,12 +164,13 @@ noise() {
   mark begin noise; heading "Upload over TCP while noise is added to the uplink (gNB: uplink MCS, right half)"
   set_noise off
   ( noise_sweep )
+  stty sane 2> /dev/null   # in case a sudo was stopped while it held the terminal in raw mode
   mark end noise
 }
 
 noise_sweep() {   # in a subshell (noise), so the shell prints no job numbers for the background upload
   # One line per second: time, rate, and the SNR in force. The noise steps run alongside.
-  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 46 -f m --forceflush |
+  in_ue iperf3 -c "$SERVER_IP" -p "$IPERF_PORT" -t 46 -f m --forceflush < /dev/null 2>&1 |
     awk -v f="$RUN_DIR/demo_snr" '/sec/ && !/sender|receiver/ {
       snr = "clean"; if ((getline s < f) > 0) snr = s; close(f)
       printf "%-9s %-13s SNR %s\n", substr($3, index($3, "-") + 1) " s", $7 " Mbit/s", snr; fflush() }' &
