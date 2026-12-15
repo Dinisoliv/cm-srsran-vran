@@ -159,8 +159,9 @@ function table(slide, rows, opts) {
   s.addText("COMUNICAÇÕES MÓVEIS 2026/27  ·  UNIVERSIDADE DE AVEIRO", { x: M + 0.3, y: 0.7, w: 9, h: 0.35,
     isTextBox: true, fontFace: FONT, fontSize: 13, bold: true, color: TEAL, charSpacing: 2, margin: 0 });
   s.addText("A virtual 4G and 5G network on one PC", { placeholder: "title" });
-  s.addText("srsRAN 4G and srsRAN Project, Open5GS and free5GC, a ZeroMQ radio: no radio hardware",
-    { placeholder: "body" });
+  s.addText("srsRAN 4G and srsRAN Project, Open5GS and free5GC, a ZeroMQ radio",
+    { x: M + 0.3, y: 3.8, w: 8.8, h: 0.5, isTextBox: true, fontFace: FONT, fontSize: 17, color: ON_DARK,
+      valign: "top", margin: 0 });   // a text box, not the placeholder, so it fits on one line
   s.addText(TEAM.join("   ·   "), { x: M + 0.3, y: 5.6, w: 9.5, h: 0.4, isTextBox: true, fontFace: FONT, fontSize: 18,
     bold: true, color: "FFFFFF", margin: 0, objectName: "team" });
   s.addText("December 2026", { x: M + 0.3, y: 6.05, w: 9, h: 0.35, isTextBox: true, fontFace: FONT, fontSize: 14,
@@ -195,9 +196,9 @@ function table(slide, rows, opts) {
     w: 2 * bw + gap, h: 0.3, isTextBox: true, fontFace: FONT, fontSize: 12, color: MUTED, align: "center", margin: 0 });
 
   const cy = 3.85, cw = (W - 2 * M - 0.4) / 2, ch = 2.8;
-  [[BLUE, "Required by the course", ["4G over ZeroMQ: srsUE, srsENB, srsEPC", "Attach captured and explained in Wireshark",
-      "Ping and throughput measured"]],
-   [ORANGE, "Our additions", ["5G standalone with Open5GS; free5GC as a second 5G core",
+  [[BLUE, "Required", ["4G over ZeroMQ: srsUE, srsENB, srsEPC", "5G standalone over ZeroMQ with Open5GS",
+      "Attach captured and explained in Wireshark", "Ping and throughput measured"]],
+   [ORANGE, "Our additions", ["free5GC as a second 5G core",
       "Radio experiments, channel noise, up to 6 UEs", "QoS flows, slices, CU/DU split, edge vs cloud, internet",
       "Runs native, in Docker and in a Mac VM"]]].forEach(([col, head, items], i) => {
     const x = M + i * (cw + 0.4);
@@ -206,7 +207,7 @@ function table(slide, rows, opts) {
       bold: true, color: col, margin: 0 });
     addBullets(s, items, { x: x + 0.25, y: cy + 0.7, w: cw - 0.5, h: ch - 0.85 });
   });
-  s.addNotes("The course asked for 4G with ZeroMQ: the radio is replaced by sockets that carry the IQ samples. Everything else here is our addition: 5G SA, two 5G cores, radio and QoS experiments. The same scripts run on four different PCs.");
+  s.addNotes("The course asked for 4G and 5G standalone over ZeroMQ: the radio is replaced by sockets that carry the IQ samples. Everything else here is our addition: a second 5G core, radio and QoS experiments. The same scripts run on four different PCs.");
 }
 
 // ---------- 3. Reproducibility
