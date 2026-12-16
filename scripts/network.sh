@@ -15,6 +15,7 @@
 # restart one at a time), then Internet and the slice-2 cap again. The core keeps running.
 # Logs: /var/log/srsran-network/events.log (one line per event; HEARTBEAT once a minute), run.log (console),
 #       /tmp/srsran-5g (the RAN's own output, as with start_5g_multi_ue.sh). Docs: docs/t35_always_on.md
+#       restart-<time>/ (the RAN output and logs from just before each watchdog restart, last 10)
 set -uo pipefail   # no -e: a failed check must not end the watchdog
 
 if [ "$(uname -s)" != Linux ]; then
@@ -116,6 +117,15 @@ check_ran() {   # sets REASON (empty if healthy) and RTTS ("ue1=31ms ue2=33ms")
   done
 }
 
+keep_logs() {   # the RAN's output before a restart overwrites it: /var/log/srsran-network/restart-<time>/ (last 10 kept)
+  local d; d="$LOG_DIR/restart-$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$d"
+  cp "$RUN_DIR"/*.out "$RUN_DIR/ues.txt" "$d/" 2>/dev/null
+  local f; for f in /tmp/gnb.log /tmp/ue5g_1.log /tmp/ue5g_2.log; do [ -e "$f" ] && tail -n 3000 "$f" > "$d/$(basename "$f")"; done
+  chmod -R a+r "$d"
+  ls -d "$LOG_DIR"/restart-* | head -n -10 | xargs -r rm -rf
+}
+
 teardown() {
   iperf_down
   ran_down
@@ -167,6 +177,7 @@ run() {
       event CHECK_FAIL "$REASON ($fails/$FAILS_BEFORE_RESTART)"
       if [ "$fails" -ge "$FAILS_BEFORE_RESTART" ]; then
         event RESTART_RAN "$REASON"
+        keep_logs
         state_set ran_restarts $(( $(state_get ran_restarts) + 1 ))
         ran_down
         RAN_ERR=""
