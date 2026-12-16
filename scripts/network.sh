@@ -4,7 +4,7 @@
 #   UE2 on slice 2 (SST 3, DNN iot, 10.46.0.0/16), capped at SLICE2_AMBR_MBPS; Internet for both UEs;
 #   iperf3 servers on the core side: 10.45.0.1:5201 (UE1), :5203 and :5204 (voice), 10.46.0.1:5202 (UE2).
 # Usage: ./scripts/network.sh up        start it in the background (or via systemd if installed); waits until up
-#        ./scripts/network.sh down      stop it and remove everything it added
+#        ./scripts/network.sh down      stop it (and a running soak test) and remove everything it added
 #        ./scripts/network.sh status    what runs, each UE's address, slice and ping, restarts, last events
 #        ./scripts/network.sh install   a systemd service (srsran-network) that starts it at boot; uninstall removes it
 #        ./scripts/network.sh run       the supervisor itself, in the foreground, as root (what up and systemd run)
@@ -215,6 +215,10 @@ up() {
 
 down() {
   local pid
+  # A soak test would go on recording a network that is down on purpose: end it first (its summary is still written).
+  if pid=$(sudo cat "$STATE_DIR/soak.pid" 2>/dev/null) && [ -n "$pid" ] && sudo kill -0 "$pid" 2>/dev/null; then
+    echo "Stopping the soak test (pid $pid) first."; "$SCRIPTS/soak.sh" stop >/dev/null
+  fi
   if unit_installed && systemctl is-active --quiet "$UNIT"; then
     echo "Stopping the $UNIT service..."; sudo systemctl stop "$UNIT"
   elif pid=$(sudo cat "$PIDFILE" 2>/dev/null) && [ -n "$pid" ] && sudo kill -0 "$pid" 2>/dev/null; then
