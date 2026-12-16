@@ -442,6 +442,16 @@ section = "Backup";
   s.addText("More results", { placeholder: "body" });
 }
 chartSlide({
+  kicker: "Backup · operation",
+  title: "Always on: the network keeps itself running",
+  chart: "t35_soak",
+  bullets: ["network.sh up: 2 UEs on 2 slices, Internet and voice QoS at once, kept up by a watchdog (also at boot)",
+    "30 min: each UE reachable 29 of 30 minutes, 0% loss, **~47 ms** to the gateway, ~86 ms to google.com; UE2 held its 5 Mbit/s cap",
+    "A UE killed on purpose: the RAN restarted by itself, both UEs back in **~70 s**; pings run at 1–1.7 s for 1–3 min after every start"],
+  size: 14,
+  notes: "Not only experiments: network.sh up starts one network with everything on at once, two slices, Internet, the voice QoS flow, and a watchdog checks it every 10 seconds. It restarts a core function or a server at once, and the whole RAN if a UE stops answering, because over ZMQ one UE cannot restart alone. In 30 minutes with a UE killed on purpose, it came back by itself in about 70 seconds. After every start the ZMQ chain carries a backlog for a minute or three, the same pause we saw with many UEs, so the watchdog waits three minutes before it checks the pings.",
+});
+chartSlide({
   kicker: "Backup · radio",
   title: "Throughput follows the MCS cap the same way in 4G and 5G",
   chart: "t15_mcs_cap",
