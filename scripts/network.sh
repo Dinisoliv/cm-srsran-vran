@@ -188,13 +188,14 @@ up() {
   fi
   sudo -v || exit 1
   sudo mkdir -p "$STATE_DIR" "$LOG_DIR"
-  local mark; mark=$(sudo wc -l < "$EVENTS" 2>/dev/null || echo 0)
+  local mark; mark=$(sudo cat "$EVENTS" 2>/dev/null | wc -l)   # the file is root-only: read it through sudo
   if unit_installed; then
     echo "Starting the $UNIT service..."
     sudo systemctl start "$UNIT"
   else
     echo "Starting the supervisor in the background..."
-    sudo setsid nohup "$SELF" run >> "$LOG_DIR/run.log" 2>&1 < /dev/null &
+    # The redirection runs inside sudo: /var/log/srsran-network is root's.
+    sudo setsid nohup sh -c 'exec "$0" run >> "$1" 2>&1' "$SELF" "$LOG_DIR/run.log" < /dev/null > /dev/null 2>&1 &
   fi
   echo "Waiting for the network (up to ~3 min; events: $EVENTS)..."
   local line i
