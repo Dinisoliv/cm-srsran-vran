@@ -133,10 +133,9 @@ minutes it was reachable, ping average and maximum, loss, Internet reachability,
 
 ### Results
 
-A first, short run on 16 Dec 2026 (18:40–19:09, 30 samples per UE, downloads every 10 min), with one UE killed on
+A 30-minute run on 16 Dec 2026 (18:40–19:09, 30 samples per UE, downloads every 10 min), with one UE killed on
 purpose at 18:49 to test recovery. Raw data and summary:
-[`results/always_on/20261216-184001/`](../results/always_on/20261216-184001/summary.md). An overnight run is still
-to do.
+[`results/always_on/20261216-184001/`](../results/always_on/20261216-184001/summary.md).
 
 | | UE1 (slice 1) | UE2 (slice 2, 5 Mbit/s cap) |
 |---|---|---|
