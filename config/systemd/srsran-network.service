@@ -1,0 +1,20 @@
+# T35: the always-on 5G network (scripts/network.sh run) as a service, started at boot.
+# Installed by ./scripts/network.sh install, which fills in @REPO_DIR@; removed by ./scripts/network.sh uninstall.
+# The core (Open5GS) has its own units; this one runs the RAN, Internet, the slice-2 cap, iperf3 and the watchdog.
+[Unit]
+Description=srsRAN always-on 5G network (2 UEs, 2 slices, voice QoS, Internet) with a watchdog
+Wants=network-online.target
+After=network-online.target open5gs-amfd.service open5gs-smfd.service open5gs-upfd.service docker.service
+
+[Service]
+Type=simple
+ExecStart=@REPO_DIR@/scripts/network.sh run
+# SIGTERM: the supervisor removes everything it added. A RAN start in progress can take up to ATTACH_TIMEOUT.
+KillSignal=SIGTERM
+KillMode=mixed
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target
