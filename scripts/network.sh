@@ -241,6 +241,9 @@ status() {
   local how=manual; unit_installed && systemctl is-active --quiet "$UNIT" && how="systemd ($UNIT)"
   echo "Always-on network: running since $(sudo sed -n 's/^since=//p' "$STATE"), $how, supervisor pid $pid"
   echo "RAN restarts by the watchdog: $(sudo sed -n 's/^ran_restarts=//p' "$STATE") (RAN up since $(sudo sed -n 's/^ran_up_at=//p' "$STATE"))"
+  # A RAN restart in progress: the last RESTART_RAN has no RAN_UP or RAN_FAIL after it yet.
+  local last; last=$(sudo grep -E ' (RESTART_RAN|RAN_UP|RAN_FAIL|UP) ' "$EVENTS" | tail -1)
+  case "$last" in *" RESTART_RAN "*) echo "  The watchdog is restarting the RAN (since ${last%% *}): UEs come back in ~30 s." ;; esac
   local i ip rtt slice
   for i in 1 2; do
     ip=$(awk -v i="$i" '$1 == i {print $3}' "$RUN_DIR/ues.txt" 2>/dev/null)
