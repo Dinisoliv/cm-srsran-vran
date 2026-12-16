@@ -14,7 +14,7 @@ EVENTS=/var/log/srsran-network/events.log
 PIDFILE=/run/srsran-network/soak.pid
 GATEWAY=(10.45.0.1 10.46.0.1)
 IPERF_PORT=(5201 5202)
-IPERF_EVERY_MIN="${IPERF_EVERY_MIN:-10}"
+IPERF_EVERY_MIN="${4:-${IPERF_EVERY_MIN:-10}}"   # passed as an argument: sudo drops the environment
 
 now() { date +%Y-%m-%dT%H:%M:%S; }
 
@@ -72,7 +72,7 @@ soak() {   # out seconds (as root, in the background)
 }
 
 case "${1:-}" in
-  --run) soak "$2" "$3"; exit 0 ;;
+  --run) soak "$2" "$3"; exit 0 ;;   # out seconds iperf_every_min
   stop)
     pid=$(sudo cat "$PIDFILE" 2>/dev/null) || { echo "No soak test running."; exit 0; }
     sudo kill -TERM "$pid" && echo "Stopping the soak test (pid $pid); summary in its results folder."; exit 0 ;;
@@ -90,6 +90,6 @@ if pid=$(sudo cat "$PIDFILE" 2>/dev/null) && sudo kill -0 "$pid" 2>/dev/null; th
 fi
 OUT="$REPO_DIR/results/always_on/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$OUT"
-sudo setsid nohup "$SELF" --run "$OUT" "$SECS" > "$OUT/soak.out" 2>&1 < /dev/null &
+sudo setsid nohup "$SELF" --run "$OUT" "$SECS" "$IPERF_EVERY_MIN" > "$OUT/soak.out" 2>&1 < /dev/null &
 echo "Soak test running for $((SECS / 60)) min in the background. Results: $OUT"
 echo "Progress: tail -f $OUT/soak.log    End early: ./scripts/soak.sh stop"

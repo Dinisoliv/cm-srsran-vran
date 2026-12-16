@@ -1,0 +1,8 @@
+start=2026-12-16T18:40:01
+seconds=1800 iperf_every_min=10
+commit=b04ac66
+network_since=2026-12-16T18:39:03
+network_ran_restarts=0
+network_ready=1
+network_ran_up_at=2026-12-16T18:39:37
+end=2026-12-16T19:10:01

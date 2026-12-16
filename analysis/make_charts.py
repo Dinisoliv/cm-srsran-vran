@@ -12,7 +12,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from common import C1, C2, C3, C4, C5, GEN, INK2, Missing, bar_labels, mean, measure, plt, rows, save
+from common import C1, C2, C3, C4, C5, GEN, INK2, Missing, bar_labels, mean, measure, plt, read, rows, save
 
 CHARTS = {}
 
@@ -578,6 +578,50 @@ def t19_core_4g():
         ("TCP", "Mbit/s", ["Downlink", "Uplink"], v([("tcp_dl", "mbps"), ("tcp_ul", "mbps")])),
         ("Ping", "ms", ["Average"], v([("ping", "rtt_avg_ms")]))])
     save(fig, "t19_core_4g", "results/4g/20261207-183021, results/4g_open5gs/20261210-111419 (T19, same PC)")
+
+
+@chart
+def t35_soak():
+    """T35: ping to each UE's gateway every minute of the 30-minute soak, with the UE killed on purpose, the
+    watchdog's restart, and the slow minutes after each RAN start."""
+    from datetime import datetime
+    run = "results/always_on/20261216-184001"
+    r = rows(f"{run}/samples.csv")
+    t0 = datetime.fromisoformat(r[0]["time"])
+
+    def minute(ts):
+        return (datetime.fromisoformat(ts) - t0).total_seconds() / 60
+    ev = [line.split(maxsplit=2) for line in read(f"{run}/events.log").splitlines() if line.strip()]
+    first_fail = next(minute(e[0]) for e in ev if e[1] == "CHECK_FAIL" and "srsue" in e[2])
+    restart = next(minute(e[0]) for e in ev if e[1] == "RESTART_RAN")
+    ran_up = next(minute(e[0]) for e in ev if e[1] == "RAN_UP")
+
+    fig, ax = plt.subplots(figsize=(12, 4.8))
+    ax.axvspan(first_fail - 10 / 60, ran_up, color=C2, alpha=0.13, lw=0)       # the UE was killed ~10 s before
+    ax.axvspan(ran_up, ran_up + 3.3, color=C4, alpha=0.13, lw=0)
+    ax.axvspan(-0.3, 0.5, color=C4, alpha=0.13, lw=0)
+    for ue, color in (("1", C1), ("2", C3)):
+        # A minute with no reply is a gap in the line (NaN), marked with an x at the bottom.
+        pts = [(minute(x["time"]), float(x["rtt_ms"]) if x["rtt_ms"] else np.nan) for x in r
+               if x["ue"] == ue and x["target"] == "gateway"]
+        ax.plot(*zip(*pts), marker="o", ms=4, color=color, lw=1.6,
+                label=f"UE{ue}, slice {ue}" + (" (5 Mbit/s cap)" if ue == "2" else ""))
+        lost = [minute(x["time"]) for x in r if x["ue"] == ue and x["target"] == "gateway" and not x["rtt_ms"]]
+        ax.plot(lost, [22] * len(lost), "x", ms=8, mew=2, color=color)
+    ax.set_yscale("log")
+    ax.set_ylim(18, 3000)
+    ax.set_yticks([20, 50, 100, 200, 500, 1000, 2000], ["20", "50", "100", "200", "500", "1000", "2000"])
+    ax.set_xlim(-0.5, minute(r[-1]["time"]) + 0.5)
+    ax.set_xlabel("Minutes into the soak test (16 Dec 2026, from 18:40)")
+    ax.set_ylabel("Ping to the gateway (ms, log scale)")
+    ax.text(first_fail - 0.1, 2300, "UE killed\non purpose", color=INK2, fontsize=10, ha="right", va="top")
+    ax.text((first_fail + ran_up) / 2, 27, f"no reply:\nRAN restart\n({(ran_up - first_fail) * 60 + 10:.0f} s)",
+            color=INK2, fontsize=9, ha="center", va="bottom")
+    ax.text(ran_up + 0.85, 600, "backlog after\nthe RAN start", color=INK2, fontsize=10, ha="center", va="top")
+    ax.text(0.6, 2300, "after\nstart", color=INK2, fontsize=10, ha="left", va="top")
+    ax.legend(loc="center right")
+    ax.set_title("30 minutes, one crash: the watchdog restarted the RAN by itself; ~47 ms when settled")
+    save(fig, "t35_soak", f"{run} (T35, Ubuntu PC; ping every minute, 10 pings, average)")
 
 
 def main(names):

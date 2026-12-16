@@ -73,6 +73,13 @@ The core keeps running. The whole RAN restarts together because over ZMQ the gNB
 lockstep: a UE restarted alone leaves the broker waiting on the old one (we saw this in the failure lab). A restart
 that fails is logged as `RAN_FAIL` and tried again 3 rounds later; the loop never gives up.
 
+For `GRACE_S` (180) seconds after each RAN start, only the processes are checked, not the pings. Right after the UEs
+register, the ZMQ chain carries a backlog for 1 to 3 minutes: pings take 1–1.7 s, and some time out (the soak test
+below, and the same pause in T16, [5g_multi_ue.md](5g_multi_ue.md)). Without the grace period, the first live start
+restarted a RAN that would have settled by itself.
+Before each restart, the RAN's output and the last lines of the gNB and UE logs are copied to
+`/var/log/srsran-network/restart-<time>/` (the last 10 restarts), since the new RAN overwrites them.
+
 Every event goes to `/var/log/srsran-network/events.log`, one line each, and a `HEARTBEAT` with both UEs' ping goes
 there once a minute (example of the format):
 
@@ -126,17 +133,41 @@ minutes it was reachable, ping average and maximum, loss, Internet reachability,
 
 ### Results
 
-Not run yet. The table below is filled in from `summary.md` after the first long run.
+A 30-minute run on 16 Dec 2026 (18:40–19:09, 30 samples per UE, downloads every 10 min), with one UE killed on
+purpose at 18:49 to test recovery. Raw data and summary:
+[`results/always_on/20261216-184001/`](../results/always_on/20261216-184001/summary.md).
 
-| Run | Hours | RAN restarts | UE1 reachable | UE2 reachable | UE1 ping avg (ms) | UE1 download (Mbit/s) | UE2 download (Mbit/s) |
-|---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| | UE1 (slice 1) | UE2 (slice 2, 5 Mbit/s cap) |
+|---|---|---|
+| Minutes reachable | 29 of 30 (96.7%) | 29 of 30 (96.7%) |
+| Ping loss, when reachable | 0% | 0% |
+| Ping to the gateway, settled (25 minutes) | 46.8 ms avg (32–88) | 46.6 ms avg (35–100) |
+| Ping to google.com, settled | 85.3 ms avg (67–138) | 87.1 ms avg (67–124) |
+| Ping in the minutes after a RAN start (4 minutes) | 1.07–1.74 s | 1.17–1.44 s |
+| 10 s downloads | 4.6 (backlog after start), failed (restart), 12.1 Mbit/s | 4.8, failed (restart), 4.8 Mbit/s |
+
+What it shows:
+
+- **It recovered by itself.** `sudo pkill -n -x srsue` at about 18:49:36: the watchdog saw one srsUE missing at
+  18:49:46, restarted the RAN at 18:50:06 after three checks, and both UEs were registered again at 18:50:46. The
+  only minute either UE missed is the 18:50 sample, during that restart; the 18:50 downloads failed for the same
+  reason.
+- **No other failures in the 30 minutes**: no core or iperf3 restarts, no loss outside the restart minute, Internet
+  reachable from both UEs whenever the RAN was up.
+- **The slice-2 cap holds**: UE2's downloads were 4.8 Mbit/s both times, under its 5 Mbit/s cap.
+- **The minutes after a RAN start are slow.** In the first minute after the first start, and the three minutes after
+  the restart, pings took 1.1–1.7 s with no loss, then dropped to ~45 ms. UE1's first download (4.6 Mbit/s) fell in
+  that window; its settled download was 12.1 Mbit/s. This is why the watchdog now has a grace period. The averages
+  in `summary.md` (228 and 213 ms) include these minutes; the settled figures above leave them out.
+- This run's watchdog had no grace period yet. On the first live start (18:29) it restarted the RAN after the same
+  slow start; the run above started at 18:39 and only logged one failed check.
 
 ## Limits
 
 - One cell, two UEs, all simulated on one PC over ZMQ: no radio, no mobility, no real phones.
-- Recovery means restarting the RAN: both UEs lose their connection for the ~30 s of a restart, even when only one
-  failed.
+- Recovery means restarting the RAN: both UEs lose their connection, even when only one failed. In the soak test
+  that took ~70 s from the crash to both UEs registered again (30 s to confirm the failure, 40 s to restart), then
+  ~3 minutes of slow pings while the backlog drained.
 - The demo and the experiments need the network stopped (`network.sh down`): they start their own, and the
   watchdog would restart anything they stop.
 - The voice QoS flow is downlink only (T34); UE2's cap is enforced by tc on `ogstun2`, since Open5GS signals the

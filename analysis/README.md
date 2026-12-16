@@ -32,6 +32,7 @@ Needs Python 3 with matplotlib and numpy. A chart whose data is not in the check
 
 | Chart | Shows | Data |
 |---|---|---|
+| `t35_soak` | Always-on network: ping per minute for both UEs over a 30-minute soak, with a UE killed on purpose and the watchdog's restart | `results/always_on/20261216-184001` |
 | `t15_mcs_cap` | TCP throughput with the maximum MCS capped | `results/t15/` |
 | `t20_web` | Page load and video start on 4G and 5G (the +0 ms point of `t25_edge_cloud`) | `results/web/` |
 | `t18_cpu` | CPU per process: the software radio uses it, the core does not | `results/4g/20261210-111629`, `results/5g/20261210-112740` |
