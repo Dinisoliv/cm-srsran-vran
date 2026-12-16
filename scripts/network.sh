@@ -8,7 +8,7 @@
 #        ./scripts/network.sh status    what runs, each UE's address, slice and ping, restarts, last events
 #        ./scripts/network.sh install   a systemd service (srsran-network) that starts it at boot; uninstall removes it
 #        ./scripts/network.sh run       the supervisor itself, in the foreground, as root (what up and systemd run)
-#        CHECK_S=10 FAILS_BEFORE_RESTART=3 CAP_MBPS=<n> ATTACH_TIMEOUT=120
+#        CHECK_S=10 FAILS_BEFORE_RESTART=3 GRACE_S=180 CAP_MBPS=<n> ATTACH_TIMEOUT=120
 # The watchdog checks every CHECK_S seconds: Open5GS units, gNB, broker and both srsUEs running, each UE pinging
 # its gateway, iperf3 servers alive. A core unit or iperf3 server that is down is restarted at once; a RAN check
 # that fails FAILS_BEFORE_RESTART times in a row restarts the whole RAN (gNB, broker, UEs: over ZMQ they cannot
@@ -37,6 +37,9 @@ UNIT=srsran-network
 UNIT_FILE=/etc/systemd/system/$UNIT.service
 CHECK_S="${CHECK_S:-10}"
 FAILS_BEFORE_RESTART="${FAILS_BEFORE_RESTART:-3}"
+# After each RAN start the ZMQ chain runs a backlog for 1-3 min (pings take 1-1.7 s, sometimes time out; also seen in
+# T16, docs/5g_multi_ue.md). For GRACE_S seconds only the processes are checked, not the pings.
+GRACE_S="${GRACE_S:-180}"
 HEARTBEAT_S=60
 CAP_MBPS="${CAP_MBPS:-$SLICE2_AMBR_MBPS}"
 GATEWAY=(10.45.0.1 10.46.0.1)                 # UE1's and UE2's gateway (ogstun, ogstun2)
@@ -103,11 +106,12 @@ check_iperf() {
   local s
   for s in "${IPERF[@]}"; do iperf_alive "$s" || { event RESTART_IPERF "$s"; iperf_up "$s"; }; done
 }
-check_ran() {   # sets REASON (empty if healthy) and RTTS ("ue1=31ms ue2=33ms")
+check_ran() {   # [procs]: sets REASON (empty if healthy) and RTTS ("ue1=31ms ue2=33ms"); "procs": processes only
   REASON="" RTTS=""
   pgrep -x gnb >/dev/null || { REASON="gnb not running"; return; }
   pgrep -f '[m]ulti_ue_broker[.]py' >/dev/null || { REASON="GNU Radio broker not running"; return; }
   [ "$(pgrep -cx srsue)" -ge 2 ] || { REASON="$(pgrep -cx srsue) of 2 srsue running"; return; }
+  [ "${1:-}" = procs ] && { RTTS="(grace after start)"; return; }
   local i out rtt
   for i in 1 2; do
     out=$(ip netns exec "ue$i" ping -c 3 -i 0.3 -W 2 -q "${GATEWAY[$((i - 1))]}" 2>&1)
@@ -163,11 +167,11 @@ run() {
   local s; for s in "${IPERF[@]}"; do iperf_up "$s"; done
   state_set ready 1
 
-  local fails=0 last_hb=0 now
+  local fails=0 last_hb=0 now ran_started; ran_started=$(date +%s)
   while :; do
     check_core
     check_iperf
-    check_ran
+    if [ $(($(date +%s) - ran_started)) -lt "$GRACE_S" ]; then check_ran procs; else check_ran; fi
     if [ -z "$REASON" ]; then
       fails=0
       now=$(date +%s)
@@ -181,6 +185,7 @@ run() {
         state_set ran_restarts $(( $(state_get ran_restarts) + 1 ))
         ran_down
         RAN_ERR=""
+        ran_started=$(date +%s)
         if ran_up; then event RAN_UP "$(ues_line)"; state_set ran_up_at "$(date +%Y-%m-%dT%H:%M:%S)"
         else event RAN_FAIL "${RAN_ERR:-see $LOG_DIR/ran_start.log}; retrying"; fi
         fails=0
