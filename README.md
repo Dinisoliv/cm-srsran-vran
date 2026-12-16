@@ -221,6 +221,18 @@ With `--internet` (any mode), [`internet.sh`](docs/t33_internet.md) gives the UE
 
 `test.sh 4g 5g multi` checks any of the three; it exits non-zero if one fails. The 2-UE setup sometimes fails to register (1 start in 5 on the Mac VM: neither UE gets through random access); `demo.sh stop` and start again.
 
+## Always-on network (T35)
+
+```bash
+./scripts/network.sh up        # 2 UEs on 2 slices, Internet, voice QoS, iperf3 servers, kept up by a watchdog
+./scripts/network.sh status
+./scripts/network.sh down
+./scripts/network.sh install   # optional: a systemd service that starts it at boot
+./scripts/soak.sh 8            # 8-hour soak test: ping, Internet and downloads per UE, watchdog restarts
+```
+
+[docs/t35_always_on.md](docs/t35_always_on.md): what runs, the watchdog, how to test recovery, the soak test.
+
 ## Measuring (ping, iperf3 TCP and UDP, CPU)
 
 With the network up (direct, not `VIA_GNURADIO`):
