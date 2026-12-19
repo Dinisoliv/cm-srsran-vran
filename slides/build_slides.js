@@ -151,6 +151,33 @@ function table(slide, rows, opts) {
     valign: "middle", margin: [4, 6, 4, 6], ...opts });
 }
 
+// T36: after each content slide, a "How it is set up" slide (slides/setup_content.js): three columns (the
+// configuration files, what we built, what the tools already did) and the command that reproduces the slide.
+const SETUP = require("./setup_content");
+function setupSlide({ kicker, title, config, built, tools, run }) {
+  const s = addSlide("CONTENT");
+  heading(s, kicker, title);
+  const gap = 0.25, cw = (W - 2 * M - 2 * gap) / 3, y = TOP + 0.05, ch = 4.55;
+  [[TEAL, "Configuration files", config], [INK, "What we built", built], [MUTED, "Already in the tools", tools]]
+    .forEach(([col, head, items], i) => {
+      const x = M + i * (cw + gap);
+      s.addShape(pres.shapes.RECTANGLE, { x, y, w: cw, h: ch, fill: { color: i === 2 ? LIGHT : "FFFFFF" },
+        line: { color: LINE, width: 0.75 } });
+      s.addShape(pres.shapes.RECTANGLE, { x, y, w: cw, h: 0.07, fill: { color: col }, line: { type: "none" } });
+      s.addText(head, { x: x + 0.2, y: y + 0.17, w: cw - 0.4, h: 0.4, isTextBox: true, fontFace: FONT, fontSize: 16,
+        bold: true, color: col === MUTED ? TEXT : col, margin: 0 });
+      addBullets(s, items, { x: x + 0.2, y: y + 0.7, w: cw - 0.4, h: ch - 0.85 }, 13);
+    });
+  const ry = y + ch + 0.15;
+  s.addShape(pres.shapes.RECTANGLE, { x: M, y: ry, w: W - 2 * M, h: 0.5, fill: { color: INK }, line: { type: "none" } });
+  s.addText([{ text: "RUN  ", options: { bold: true, color: TEAL, fontFace: FONT, fontSize: 11, charSpacing: 2 } },
+    { text: run, options: { color: "FFFFFF", fontFace: "Consolas", fontSize: 12 } }],
+    { x: M + 0.2, y: ry, w: W - 2 * M - 0.4, h: 0.5, isTextBox: true, valign: "middle", margin: 0 });
+  s.addNotes("How the previous slide was set up: the configuration files and settings, what we wrote for it, and " +
+    "what srsRAN, Open5GS, free5GC, GNU Radio or Linux already did. The bottom line is the command that reproduces it.");
+  return s;
+}
+
 // ===== Presented by Rafael: 1-4
 // ---------- 1. Title
 {
@@ -210,6 +237,8 @@ function table(slide, rows, opts) {
   s.addNotes("The course asked for 4G and 5G standalone over ZeroMQ: the radio is replaced by sockets that carry the IQ samples. Everything else here is our addition: a second 5G core, radio and QoS experiments. The same scripts run on four different PCs.");
 }
 
+setupSlide(SETUP.network);
+
 // ---------- 3. Reproducibility
 chartSlide({
   kicker: "Reproducibility",
@@ -222,6 +251,7 @@ chartSlide({
   ],
   notes: "Same 4G cell, same scripts, four machines and three ways of running it. The numbers agree within 3 percent. The one outlier is our own: the power profile. In powersave the radio cannot keep up and throughput halves.",
 });
+setupSlide(SETUP.reproducibility);
 
 // ---------- 4. Signalling
 {
@@ -241,6 +271,8 @@ chartSlide({
   s.addNotes("We captured the attach and the registration on both the radio and the core side. 5G's core is service based: about ten functions talking HTTP/2, 46 requests for one registration. End to end it still takes about the same time as 4G. The failure lab shows 5G rejecting a foreign SIM earlier, and a misconfigured gNB never starting its cell.");
 }
 
+setupSlide(SETUP.signalling);
+
 // ===== Presented by Dinis: 5-8
 // ---------- 5. T15
 chartSlide({
@@ -254,6 +286,7 @@ chartSlide({
   ],
   notes: "Same PC, same bandwidth, same MCS, no errors. The bandwidth decides. 4G is ahead in the downlink, which looks wrong for 5G: next slide explains why.",
 });
+setupSlide(SETUP.bandwidth);
 
 // ---------- 6. 5G potential
 chartSlide({
@@ -268,6 +301,7 @@ chartSlide({
   size: 15,
   notes: "We used the TBS formula from TS 38.214. It reproduces the transport block we saw in the gNB log exactly, 7941 bytes. Remove srsUE's two limits and 5G is ahead of 4G like for like. What makes real 5G fast, wide carriers, 256-QAM and MIMO, is out of reach here. These bars are calculated peaks, not measurements.",
 });
+setupSlide(SETUP.potential);
 
 // ---------- 7. Latency
 chartSlide({
@@ -281,6 +315,7 @@ chartSlide({
   ],
   notes: "We followed one ping through every layer in the logs. The fixed part is about 19.5 ms. The rest is the UE waiting for its next chance to ask for uplink. Shorten the scheduling-request period and the average drops. 5G's shorter slots are not used in this setup.",
 });
+setupSlide(SETUP.latency);
 
 // ---------- 8. Noise
 chartSlide({
@@ -296,6 +331,7 @@ chartSlide({
   size: 15,
   notes: "Lower SNR, lower MCS, lower throughput with the error rate kept low: that is link adaptation. The uplink is textbook. The downlink depends on the UE's feedback, and srsUE always says the channel is perfect, so the gNB only adapts from HARQ errors.",
 });
+setupSlide(SETUP.noise);
 
 // ===== Presented by Guilherme: 9-12
 // ---------- 9. Web and video
@@ -309,6 +345,7 @@ chartSlide({
   ],
   notes: "Real services over the network: a web page and an HLS video, served from next to the core. At the same bandwidth 4G and 5G load them in the same time; the wider 5G cell is faster.",
 });
+setupSlide(SETUP.web);
 
 // ---------- 10. Voice jitter
 chartSlide({
@@ -323,6 +360,7 @@ chartSlide({
   size: 15,
   notes: "A 64 kbit/s voice stream next to a TCP download. By default 5G is worse than 4G for voice. 5G has the tools to fix it: a dedicated QoS flow with 5QI 1, set up from a policy rule in the core, gets its own radio bearer that the gNB serves first.",
 });
+setupSlide(SETUP.voice);
 
 // ---------- 11. RLC queue
 chartSlide({
@@ -336,6 +374,7 @@ chartSlide({
   ],
   notes: "We first blamed the core's tunnel interface. It was the RLC queue in the gNB. free5GC, which has no such interface, showed the same jitter. Shrinking the queue fixes the delay without costing throughput, until it gets too small.",
 });
+setupSlide(SETUP.rlc);
 
 // ---------- 12. free5GC
 chartSlide({
@@ -349,6 +388,7 @@ chartSlide({
   ],
   notes: "We swapped the 5G core. User data runs the same. Registration does not: free5GC's functions look each other up in the NRF and fetch tokens, about 70 HTTP/2 requests cold. Tokens are cached when warm; discovery is not.",
 });
+setupSlide(SETUP.cores);
 
 // ===== Presented by André: 13-17
 // ---------- 13. Many UEs
@@ -363,6 +403,7 @@ twoChartSlide({
   ],
   notes: "Up to six UEs through a GNU Radio broker. The cell saturates at about 29 Mbit/s. Past that point the queues fill and delay explodes. Give one subscriber a higher priority in the core and the gNB serves it first.",
 });
+setupSlide(SETUP.ues);
 
 // ---------- 14. Slices and CU/DU
 twoChartSlide({
@@ -375,6 +416,7 @@ twoChartSlide({
   ],
   notes: "Two 5G-only features. Slices: each SIM is subscribed to one slice with its own data network and limit. The split: the open RAN way of building a base station, central unit and distributed unit talking F1. Same service, a little more CPU.",
 });
+setupSlide(SETUP.features);
 
 // ---------- 15. Edge vs cloud
 chartSlide({
@@ -387,6 +429,7 @@ chartSlide({
   ],
   notes: "A web page and HLS video served from the core side, with delay added to stand in for a server further away. The radio difference between 4G and 5G is small next to the distance. That is the case for edge computing.",
 });
+setupSlide(SETUP.edge);
 
 // ---------- 16. Problems
 {
@@ -404,6 +447,8 @@ chartSlide({
   ], { x: M, y: TOP + 0.05, w: W - 2 * M, colW: [4.0, 4.4, 3.93], fontSize: 14 });
   s.addNotes("Most of our time went into these. Each one is documented with its cause and its fix in docs/. Several are limits of srsUE, the software UE, not of 4G or 5G.");
 }
+
+setupSlide(SETUP.fixes);
 
 // ---------- 17. Live demo (the last main slide; stays on screen during the demo)
 {
@@ -451,6 +496,7 @@ chartSlide({
   size: 14,
   notes: "Not only experiments: network.sh up starts one network with everything on at once, two slices, Internet, the voice QoS flow, and a watchdog checks it every 10 seconds. It restarts a core function or a server at once, and the whole RAN if a UE stops answering, because over ZMQ one UE cannot restart alone. In 30 minutes with a UE killed on purpose, it came back by itself in about 70 seconds. After every start the ZMQ chain carries a backlog for a minute or three, the same pause we saw with many UEs, so the watchdog waits three minutes before it checks the pings.",
 });
+setupSlide(SETUP.alwaysOn);
 chartSlide({
   kicker: "Backup · radio",
   title: "Throughput follows the MCS cap the same way in 4G and 5G",
@@ -458,6 +504,7 @@ chartSlide({
   bullets: ["10 MHz, TCP downlink: MCS 28 → 20 → 10 → 5 gives 4G 32.3 → 17.1 → 6.9 → 3.7 and 5G 26.7 → 15.7 → 6.4 → 3.4 Mbit/s",
     "Uplink at MCS 28: 5G 32.6, 4G 19.3 Mbit/s (16-QAM); the curves match below that"],
 });
+setupSlide(SETUP.mcs);
 chartSlide({
   kicker: "Backup · compute",
   title: "CPU: the software radio uses it, the core does not",
@@ -466,6 +513,7 @@ chartSlide({
     "Cores: srsEPC 3–4%, Open5GS UPF 2–6%, AMF and SMF ~0%",
     "Default cells: 4G 10 MHz, 5G 20 MHz; the gNB's cost follows the cell size more than the traffic"],
 });
+setupSlide(SETUP.cpu);
 chartSlide({
   kicker: "Backup · radio",
   title: "5G uplink: srsUE's tx_gain overloaded the gNB",
@@ -473,6 +521,7 @@ chartSlide({
   bullets: ["srsUE multiplies its samples by 10^(gain/20); the gNB's ZMQ radio ignores gains",
     "tx_gain 50: SINR 0.6 dB, MCS 7. tx_gain 1: highest SINR, MCS 28"],
 });
+setupSlide(SETUP.uplinkGain);
 chartSlide({
   kicker: "Backup · QoS",
   title: "The AMBR is signalled but not enforced; tc holds the cap",
@@ -480,6 +529,7 @@ chartSlide({
   bullets: ["AMBR of 10 Mbit/s in Open5GS only: 51.2 / 49.4 Mbit/s, no cap",
     "tc at 10 Mbit/s: 9.6 / 8.9; at 5 Mbit/s: 4.8 / 4.8, ping unchanged"],
 });
+setupSlide(SETUP.ambr);
 chartSlide({
   kicker: "Backup · cores",
   title: "4G on Open5GS vs srsEPC: the core barely matters",
@@ -487,6 +537,7 @@ chartSlide({
   bullets: ["Same PC: TCP −0.9% down, −3.1% up, ping +2.5 ms on Open5GS",
     "Open5GS runs the same SMF and UPF for 4G and 5G"],
 });
+setupSlide(SETUP.core4g);
 chartSlide({
   kicker: "Backup · radio",
   title: "4G throughput is flat across the UE's tx_gain",
@@ -494,6 +545,7 @@ chartSlide({
   bullets: ["tx_gain 80 → 1 dB: uplink SNR stays at ~109 dB, MCS and TCP unchanged (~19 / ~32 Mbit/s)",
     "Unlike 5G, the 4G eNB's ZMQ path is not overloaded"],
 });
+setupSlide(SETUP.gain4g);
 
 // LibreOffice converts in a profile of its own, so a deck open in LibreOffice does not block it.
 function soffice(args) {
